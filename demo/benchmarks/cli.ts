@@ -1,3 +1,8 @@
+// Load .env.local before any module that reads env vars
+import dotenv from "dotenv";
+import { resolve } from "node:path";
+dotenv.config({ path: resolve(__dirname, "..", ".env.local") });
+
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { runBenchmark, loadGoldenCases } from "./evaluator/runner";

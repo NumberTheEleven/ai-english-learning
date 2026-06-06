@@ -161,8 +161,8 @@ export async function synthesize(options: {
   // 1. Build the prompt
   const messages = buildPrompt(level, templateParams, count);
 
-  // 2. Call DeepSeek
-  const llm = new DeepSeekAdapter({ temperature: 0.7 });
+  // 2. Call DeepSeek (large token budget for multi-case JSON output)
+  const llm = new DeepSeekAdapter({ temperature: 0.7, maxTokens: 4096 });
 
   let response;
   try {

@@ -3,10 +3,13 @@ import type { LLMMessage, LLMResult, StructuredLLMResult } from "./types";
 
 const DEEPSEEK_BASE_URL = "https://api.deepseek.com/v1";
 
-const apiKey =
-  process.env.DEEPSEEK_API_KEY ??
-  process.env.OPENAI_API_KEY ??
-  "sk-placeholder";
+function getApiKey(): string {
+  return (
+    process.env.DEEPSEEK_API_KEY ??
+    process.env.OPENAI_API_KEY ??
+    "sk-placeholder"
+  );
+}
 
 /**
  * DeepSeek adapter — wraps ChatOpenAI with DeepSeek's OpenAI-compatible endpoint.
@@ -19,7 +22,7 @@ export class DeepSeekAdapter {
       model: config?.model ?? "deepseek-chat",
       temperature: config?.temperature ?? 0.7,
       maxTokens: config?.maxTokens ?? 1024,
-      openAIApiKey: apiKey,
+      openAIApiKey: getApiKey(),
       configuration: {
         baseURL: DEEPSEEK_BASE_URL,
       },

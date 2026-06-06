@@ -1019,10 +1019,216 @@ demo/
 
 | Date | Version | Author | Changes |
 |------|---------|--------|---------|
+| 2026-06-06 | 5.0 | yuxi.chen | Added ASR code-switching optimization blueprint (R-070 ~ R-080) |
 | 2026-06-06 | 4.0 | yuxi.chen | Added BDD benchmark-driven development blueprint (R-052 ~ R-069) |
 | 2026-06-06 | 3.0 | yuxi.chen | Added ASR confidence pipeline blueprint (R-040 ~ R-051) |
 | 2026-06-02 | 2.0 | yuxi.chen | Added test infrastructure blueprint (R-017 ~ R-039) |
 | 2026-05-29 | 1.0 | yuxi.chen | Initial blueprint |
+
+---
+
+## 10. ASR 中英混合识别优化 (R-070 ~ R-080)
+
+### 10.1 Business Process Flow
+
+#### 10.1.1 当前问题流程
+
+```mermaid
+flowchart TB
+    P1["用户说英语句子中夹杂中文词<br/>例：I want to sit in the middle, it is more 宽敞"] --> P2["ASR 配置 language=en"]
+    P2 --> P3["中文词被强行音译为英文<br/>宽敞 → Quantum / Contra"]
+    P3 --> P4["系统收到纯英文但错误的文本<br/>无法检测 code-switch"]
+    P4 --> P5["教学引擎无法帮助用户<br/>学习缺失的英文词汇"]
+
+    style P1 fill:#f9f,stroke:#333
+    style P3 fill:#f66,stroke:#333,color:#fff
+    style P5 fill:#f66,stroke:#333,color:#fff
+```
+
+#### 10.1.2 优化后流程
+
+```mermaid
+flowchart TB
+    U1["用户说英语句子中夹杂中文词<br/>例：I want to sit in the middle, it is more 宽敞"] --> U2{"选择 ASR Provider<br/>(ASR_PROVIDER)"}
+    U2 -->|"deepgram<br/>(language=multi)"| U3A["Deepgram 多语言模式<br/>自动识别中英文"]
+    U2 -->|"paraformer<br/>(百炼原生中英混合)"| U3B["Paraformer 中英混合模型<br/>天然支持中英混说"]
+    U3A --> U4["中文词保留为汉字<br/>it is more 宽敞"]
+    U3B --> U4
+    U4 --> U5["Code-Switch 检测器<br/>CJK 正则检测到 '宽敞'"]
+    U5 --> U6["教学策略触发<br/>quick_swap / model_first"]
+    U6 --> U7["AI 教用户英文表达<br/>'宽敞 means spacious'"]
+
+    style U1 fill:#f9f,stroke:#333
+    style U4 fill:#6f6,stroke:#333
+    style U7 fill:#6f6,stroke:#333
+```
+
+#### 10.1.3 ASR Provider 切换架构
+
+```mermaid
+flowchart LR
+    ENV["ASR_PROVIDER<br/>环境变量<br/>deepgram | paraformer"] --> FACTORY["Provider Factory<br/>getASR()"]
+    FACTORY -->|deepgram| DG["DeepgramAdapter<br/>language=multi<br/>endpointing=100"]
+    FACTORY -->|paraformer| PF["ParaformerAdapter<br/>百炼 DashScope WS<br/>paraformer-realtime-v2"]
+    DG --> BRIDGE["ASRBridge<br/>依赖注入 ASRProvider"]
+    PF --> BRIDGE
+    BRIDGE --> PIPE["SessionPipeline<br/>EnrichedTranscript"]
+    PIPE --> SCRUB["TextScrubber<br/>confidence filter"]
+    SCRUB --> CS["CodeSwitchDetector<br/>CJK detection"]
+    CS --> GRAPH["GraphRunner<br/>teaching pipeline"]
+```
+
+### 10.2 Scope & Boundaries
+
+#### In Scope
+
+| Item | Description |
+|------|-------------|
+| Deepgram multi 配置 | `language=en` → `language=multi` + `endpointing=100`，MVP Server + Demo 前端 |
+| 百炼 Paraformer 适配器 | 新建 `ParaformerAdapter`，WebSocket 流式连接百炼 DashScope API |
+| ASR Factory 切换 | `getASR()` 根据 `ASR_PROVIDER` 环境变量选择 Deepgram 或 Paraformer |
+| ASRBridge 解耦 | 构造函数接受 `ASRProvider` 实例，不再直接 `new DeepgramAdapter()` |
+| 中英混合验证 | 验证两种 ASR 在中英混合场景下的识别质量 |
+| 后置处理兼容 | 验证 `code-switch.ts` 和 `text-scrubber.ts` 与新 ASR 输出的兼容性 |
+
+#### Out of Scope (Non-Goals)
+
+| Non-Goal | Reason |
+|----------|--------|
+| 替换 LLM / TTS 模块 | 本次仅优化 ASR 层，不涉及其他模块 |
+| 改变音频采集/传输方式 | 保持 16kHz mono 16-bit PCM，无变更 |
+| 修改教学策略逻辑 | quick_swap/model_first/explain_then_model 不变 |
+| ASR 私有化部署 | 当前阶段使用云端 API |
+| FunASR 本地部署 | 开源版需要 GPU，不适合 MVP 阶段 |
+| LiveKit 集成层变更 | LiveKit 当前仅用于连接状态展示，不影响 ASR 路径 |
+| 限定 Deepgram 语言范围 | Deepgram 尚未支持 language=multi 的语言子集限定 |
+| 自动 ASR Provider 切换/fallback | 不做自动降级，由运维手动切换 |
+
+### 10.3 Technical Standards
+
+| Standard | Specification |
+|----------|---------------|
+| Language | TypeScript strict mode |
+| ASR Interface | `ASRProvider` 接口保持不变（向后兼容） |
+| Audio Format | 16kHz, mono, 16-bit PCM (linear16) |
+| Deepgram Protocol | WebSocket `wss://api.deepgram.com/v1/listen` |
+| Paraformer Protocol | DashScope WebSocket `wss://dashscope.aliyuncs.com/api-ws/v1/inference` |
+| Paraformer Auth | `Authorization: Bearer <DASHSCOPE_API_KEY>` |
+| Paraformer Model | `paraformer-realtime-v2` |
+
+### 10.4 Design Decisions
+
+| # | Decision | Rationale | Alternatives Considered |
+|---|----------|-----------|------------------------|
+| D-1 | Deepgram `endpointing=100` | Deepgram 官方推荐值用于 code-switching 场景，更快切分句子 | 默认 endpointing (300ms)：停顿检测太慢，不适合频繁切语言 |
+| D-2 | `ASR_PROVIDER` 环境变量切换 | 简单直接，运维友好，无需配置文件 | 配置文件：复杂度高；API 参数：增加调用复杂度 |
+| D-3 | ASRBridge 构造函数依赖注入 | 解耦 ASRBridge 和具体 Adapter，便于测试和扩展 | Factory 内部切换：ASRBridge 仍需知道 Provider 来源 |
+| D-4 | Paraformer 直接 WebSocket 对接 | DashScope 官方 SDK 仅 Java/Python，Node.js 需直接 WebSocket | 封装 Python 微服务：增加架构复杂度，延迟更高 |
+| D-5 | Demo 前端 Paraformer 适配器 P1 | Demo 主要用于验证效果，MVP Server 优先 | 同时 P0：Demo 前端 Paraformer 需要浏览器 CORS 支持百炼 API |
+| D-6 | 默认 ASR_PROVIDER=deepgram | 向后兼容，现有部署无需变更 | 默认 paraformer：破坏向后兼容，需要 DASHSCOPE_API_KEY |
+
+### 10.5 Paraformer WebSocket Protocol
+
+DashScope Paraformer 实时语音识别采用以下 WebSocket 交互流程：
+
+```
+Client                              Server
+  │                                    │
+  │─── WebSocket Connect ─────────────>│  (Authorization: Bearer <key>)
+  │<── Connection Established ─────────│
+  │                                    │
+  │─── run-task (JSON) ───────────────>│  {model, parameters, input}
+  │<── task-started (JSON) ────────────│  {task_id, task_status}
+  │                                    │
+  │─── Audio Chunk (Binary) ──────────>│  PCM 16kHz mono 16bit
+  │─── Audio Chunk (Binary) ──────────>│
+  │<── result-generated (JSON) ────────│  {transcript, interim/final, confidence}
+  │─── Audio Chunk (Binary) ──────────>│
+  │<── result-generated (JSON) ────────│
+  │         ...                        │
+  │                                    │
+  │─── finish-task (JSON) ────────────>│
+  │<── task-finished (JSON) ───────────│
+  │                                    │
+  │─── WebSocket Close ───────────────>│
+```
+
+**run-task 指令结构（关键字段）：**
+```json
+{
+  "header": {
+    "action": "run-task",
+    "task_id": "<uuid>",
+    "streaming": "duplex"
+  },
+  "payload": {
+    "model": "paraformer-realtime-v2",
+    "parameters": {
+      "sample_rate": 16000,
+      "format": "pcm",
+      "enable_intermediate_result": true,
+      "enable_punctuation_prediction": true,
+      "enable_inverse_text_normalization": true
+    },
+    "input": {}
+  }
+}
+```
+
+**result-generated 响应结构（关键字段）：**
+```json
+{
+  "header": {
+    "action": "result-generated",
+    "task_id": "<uuid>",
+    "event": "result-generated"
+  },
+  "payload": {
+    "output": {
+      "sentence": {
+        "text": "I want to sit in the middle 宽敞",
+        "begin_time": 0,
+        "end_time": 3200,
+        "confidence": 0.85,
+        "words": [
+          {"text": "I", "begin_time": 0, "end_time": 200, "confidence": 0.95},
+          {"text": "want", "begin_time": 200, "end_time": 400, "confidence": 0.92}
+        ],
+        "status": 1
+      }
+    }
+  }
+}
+```
+
+> `sentence.status`: `0` = 中间结果（interim），`1` = 最终结果（final）
+
+### 10.6 Risks & Mitigations
+
+| # | Risk | Impact | Mitigation |
+|---|------|--------|------------|
+| R-1 | Deepgram `language=multi` 英文识别质量下降 | High | TC 验证纯英文音频质量不下降；如有退化，可通过 `ASR_PROVIDER=paraformer` 切换 |
+| R-2 | Deepgram `language=multi` 无法限定语言范围 | Low | 后处理层 code-switch.ts 检测 CJK；实际场景中用户发音只会是中/英文 |
+| R-3 | Paraformer WebSocket API 协议变更 | Medium | 基于官方文档实现；封装协议解析层便于适配 |
+| R-4 | Paraformer 响应格式与 ASRTranscript 不完全匹配 | Medium | 适配器层做格式转换，保证对外输出标准 ASRTranscript |
+| R-5 | 百炼 API CORS 限制（Demo 前端直连） | Medium | Demo Paraformer 适配器降为 P1；可通过 Server 代理解决 |
+| R-6 | `language=multi` 模式 endpointing 行为变化 | Low | `endpointing=100` 是 Deepgram 推荐值；如效果不佳可调整 |
+
+### 10.7 Files to Modify/Create
+
+| File | Action | Description |
+|------|--------|-------------|
+| `mvp/server/src/adapters/types.ts` | **Modify** | `ASRConfig` 新增 `endpointing?: number` 字段 |
+| `mvp/server/src/adapters/asr/deepgram.adapter.ts` | **Modify** | 添加 `endpointing` 参数到 WebSocket URL |
+| `mvp/server/src/pipeline/asr-bridge.ts` | **Modify** | `language` → `"multi"`；构造函数接受 `ASRProvider`；移除 `DeepgramAdapter` import |
+| `mvp/server/src/pipeline/session-pipeline.ts` | **Modify** | 通过 Factory 获取 `ASRProvider` 并传入 `ASRBridge` |
+| `mvp/server/src/adapters/factory.ts` | **Modify** | `getASR()` 根据 `ASR_PROVIDER` 选择 Provider |
+| `mvp/server/src/adapters/asr/paraformer.adapter.ts` | **New** | Paraformer 实时语音识别适配器 |
+| `mvp/server/.env.example` | **Modify** | 添加 `DASHSCOPE_API_KEY` 和 `ASR_PROVIDER` |
+| `demo/src/lib/adapters/deepgram.adapter.ts` | **Modify** | 默认 `language` → `"multi"`；添加 `endpointing` 参数 |
+| `demo/src/lib/pipeline/asr-stream.ts` | **Modify** | 默认 `language` → `"multi"` |
+| `demo/src/lib/adapters/paraformer.adapter.ts` | **New** | Demo 前端 Paraformer 适配器 |
+| `demo/src/lib/pipeline/asr-stream.ts` | **Modify** | 支持 `provider` 选项 |
 
 ---
 
