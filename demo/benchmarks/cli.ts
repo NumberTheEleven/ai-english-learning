@@ -12,6 +12,25 @@ import { synthesize, writeGoldenCases } from "./synthesize/synthesize-engine";
 import { getConfig } from "./config";
 import type { BenchmarkResult, GoldenCase } from "./types";
 
+// Actual LangGraph node functions — wired up for real benchmark evaluation
+import { orchestratorNode } from "../src/lib/agents/nodes/orchestrator.node";
+import { conversationAgentNode } from "../src/lib/agents/nodes/conversation-agent.node";
+import { guardAgentNode } from "../src/lib/agents/nodes/guard-agent.node";
+import { sendResponseNode } from "../src/lib/agents/nodes/send-response.node";
+import { pronunciationEvaluatorNode } from "../src/lib/agents/nodes/pronunciation-evaluator.node";
+import { grammarEvaluatorNode } from "../src/lib/agents/nodes/grammar-evaluator.node";
+import { learnerProfilingNode } from "../src/lib/agents/nodes/learner-profiling.node";
+
+const NODE_FNS: Record<string, (input: Record<string, unknown>) => Promise<Record<string, unknown>>> = {
+  orchestrator: (input) => orchestratorNode(input as any),
+  conversation_agent: (input) => conversationAgentNode(input as any),
+  guard_agent: (input) => guardAgentNode(input as any),
+  send_response: (input) => sendResponseNode(input as any),
+  pronunciation_evaluator: (input) => pronunciationEvaluatorNode(input as any),
+  grammar_evaluator: (input) => grammarEvaluatorNode(input as any),
+  learner_profiling: (input) => learnerProfilingNode(input as any),
+};
+
 const USAGE = `
 BDD Benchmark CLI
 
@@ -99,9 +118,11 @@ async function cmdRun(params: Record<string, string>): Promise<void> {
   const result = await runBenchmark({
     cases: allCases,
     executeNode: async (node: string, input: Record<string, unknown>) => {
-      // Default: return input as-is (placeholder for actual node execution)
-      // In real usage, this would invoke the actual node function
-      return input;
+      const fn = NODE_FNS[node];
+      if (!fn) {
+        throw new Error(`Unknown node: ${node}. Available: ${Object.keys(NODE_FNS).join(", ")}`);
+      }
+      return fn(input);
     },
     executeTurn: async (turnCase) => {
       // Default: return a placeholder response
