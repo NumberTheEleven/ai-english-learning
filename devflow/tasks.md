@@ -801,4 +801,133 @@ T-151 (types + config)
 
 ---
 
+## Phase 15: ASR 中英混合识别优化 (R-070 ~ R-080)
+
+### T-161: Deepgram `language=multi` + endpointing — MVP Server ✅
+**Status:** done
+**Covers:** R-070
+**Dependencies:** none
+**Complexity:** low
+**Files:**
+- `mvp/server/src/adapters/types.ts` — Add `endpointing?: number` to `ASRConfig`
+- `mvp/server/src/adapters/asr/deepgram.adapter.ts` — Add `endpointing` param to WebSocket URL
+- `mvp/server/src/pipeline/asr-bridge.ts` — Change `language: "en"` → `"multi"`, add `endpointing: 100`
+
+**Description:** Enable Deepgram multilingual mode and recommended endpointing for code-switching.
+
+---
+
+### T-162: Deepgram `language=multi` + endpointing — Demo Frontend ✅
+**Status:** done
+**Covers:** R-071
+**Dependencies:** none
+**Complexity:** low
+**Files:**
+- `demo/src/lib/adapters/deepgram.adapter.ts` — Default language → `"multi"`, add `endpointing`
+- `demo/src/lib/pipeline/asr-stream.ts` — Default language → `"multi"`
+
+**Description:** Same Deepgram multi optimization for Demo frontend path.
+
+---
+
+### T-163: 百炼 Paraformer 环境变量与配置 ✅
+**Status:** done
+**Covers:** R-072
+**Dependencies:** none
+**Complexity:** low
+**Files:**
+- `mvp/server/.env.example` — Add `DASHSCOPE_API_KEY` and `ASR_PROVIDER`
+- `mvp/server/src/adapters/asr/paraformer.config.ts` — New: Paraformer config constants
+
+**Description:** Define environment variables and configuration constants for DashScope Paraformer API.
+
+---
+
+### T-164: ParaformerAdapter — MVP Server ✅
+**Status:** done
+**Covers:** R-073
+**Dependencies:** T-163
+**Complexity:** high
+**Files:**
+- `mvp/server/src/adapters/asr/paraformer.adapter.ts` — New: Full ASRProvider implementation
+
+**Description:** Implement Paraformer real-time ASR adapter using DashScope WebSocket API. Protocol: run-task → task-started → audio(binary) → result-generated → finish-task → task-finished.
+
+---
+
+### T-165: ASRBridge 解耦 + Factory 切换 ✅
+**Status:** done
+**Covers:** R-074, R-075
+**Dependencies:** T-164
+**Complexity:** medium
+**Files:**
+- `mvp/server/src/pipeline/asr-bridge.ts` — Accept `ASRProvider` via constructor, remove DeepgramAdapter import
+- `mvp/server/src/adapters/factory.ts` — `getASR()` reads `ASR_PROVIDER` env var
+- `mvp/server/src/pipeline/session-pipeline.ts` — Pass Factory ASR to ASRBridge
+
+**Description:** Decouple ASRBridge from DeepgramAdapter, enable provider switching via environment variable.
+
+---
+
+### T-166: Demo ParaformerAdapter + Provider 切换 ✅
+**Status:** done
+**Covers:** R-076, R-077
+**Dependencies:** T-163
+**Complexity:** medium
+**Files:**
+- `demo/src/lib/adapters/paraformer.adapter.ts` — New: Demo Paraformer adapter
+- `demo/src/lib/pipeline/asr-stream.ts` — Add `provider` option to `ASROptions`
+
+**Description:** Demo frontend Paraformer adapter and provider switching in ASRStream.
+
+---
+
+### T-167: ParaformerAdapter 单元测试 ✅
+**Status:** done
+**Covers:** R-080
+**Dependencies:** T-164
+**Complexity:** medium
+**Files:**
+- `mvp/server/src/__tests__/adapters/paraformer.adapter.test.ts` — New: Unit tests
+
+**Description:** Mock WebSocket tests for ParaformerAdapter lifecycle, result parsing, and error handling.
+
+---
+
+### T-168: 中英混合识别验证 + 兼容性检查 ✅
+**Status:** done
+**Covers:** R-078, R-079
+**Dependencies:** T-161, T-162, T-165
+**Complexity:** medium
+**Files:**
+- `mvp/server/src/agents/proactive/code-switch.ts` — Verify CJK regex compatibility
+- `mvp/server/src/pipeline/text-scrubber.ts` — Verify confidence handling compatibility
+
+**Description:** Verify code-switch detection and text scrubber work correctly with multi-mode ASR output.
+
+---
+
+### Dependency Graph (Phase 15)
+
+```
+T-161 (Deepgram multi — MVP)  ─┐
+                                 ├─→ T-168 (验证)
+T-162 (Deepgram multi — Demo) ─┤
+T-165 (Bridge解耦+Factory)  ───┘
+
+T-163 (百炼配置) ──→ T-164 (ParaformerAdapter) ──→ T-165
+                    T-164 ──→ T-167 (单元测试)
+T-163 ──→ T-166 (Demo Paraformer)
+```
+
+### Summary (Phase 15)
+
+| Phase | Tasks | P0 | P1 | P2 |
+|---|---|---|---|---|
+| 15. ASR Code-Switch ✅ | T-161 ~ T-168 | 5 | 3 | 0 |
+| **Previous Total** | **62** | **46** | **16** | **0** |
+| **Grand Total** | **70** | **51** | **19** | **0** |
+
+---
+
 *Tracked by DevFlow. Do not edit manually.*

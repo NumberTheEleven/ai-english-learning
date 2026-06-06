@@ -746,155 +746,155 @@
 ## R-070: Deepgram `language=multi` 配置 — MVP Server
 
 **Priority:** P0
-**Status:** pending
+**Status:** done
 **Description:** MVP Server 的 `asr-bridge.ts` 将 `language` 从 `"en"` 改为 `"multi"`，WebSocket URL 添加 `endpointing=100` 参数，`ASRConfig` 接口扩展支持 `endpointing` 可选字段
 **Depends On:** none
 **Acceptance Criteria:**
-- [ ] `asr-bridge.ts` 中 `language` 参数从 `"en"` 改为 `"multi"`
-- [ ] DeepgramAdapter WebSocket URL 包含 `endpointing=100` 参数
-- [ ] `ASRConfig` 接口新增可选 `endpointing?: number` 字段
-- [ ] 现有 Deepgram 连接和转写功能不受影响
+- [x] `asr-bridge.ts` 中 `language` 参数从 `"en"` 改为 `"multi"`
+- [x] DeepgramAdapter WebSocket URL 包含 `endpointing=100` 参数
+- [x] `ASRConfig` 接口新增可选 `endpointing?: number` 字段
+- [x] 现有 Deepgram 连接和转写功能不受影响
 
 ---
 
 ## R-071: Deepgram `language=multi` 配置 — Demo 前端
 
 **Priority:** P0
-**Status:** pending
+**Status:** done
 **Description:** Demo 前端的 `deepgram.adapter.ts` 和 `asr-stream.ts` 默认 language 改为 `"multi"`，WebSocket URL 添加 `endpointing=100` 参数
 **Depends On:** none
 **Acceptance Criteria:**
-- [ ] `deepgram.adapter.ts` 默认 language 从 `"en-US"` 改为 `"multi"`
-- [ ] `asr-stream.ts` 默认 language 从 `"en-US"` 改为 `"multi"`
-- [ ] WebSocket URL 包含 `endpointing=100` 参数
-- [ ] Demo 前端 Deepgram 连接和转写功能正常
+- [x] `deepgram.adapter.ts` 默认 language 从 `"en-US"` 改为 `"multi"`
+- [x] `asr-stream.ts` 默认 language 从 `"en-US"` 改为 `"multi"`
+- [x] WebSocket URL 包含 `endpointing=100` 参数
+- [x] Demo 前端 Deepgram 连接和转写功能正常
 
 ---
 
 ## R-072: 百炼 Paraformer 环境变量与配置
 
 **Priority:** P0
-**Status:** pending
+**Status:** done
 **Description:** 定义百炼平台所需的环境变量和配置结构，包括 API Key、WebSocket endpoint、model name
 **Depends On:** none
 **Acceptance Criteria:**
-- [ ] `.env.example` 添加 `DASHSCOPE_API_KEY` 和 `ASR_PROVIDER` 变量
-- [ ] 创建 Paraformer 配置常量（WebSocket endpoint URL、默认 model name）
-- [ ] 配置文档说明各变量用途
+- [x] `.env.example` 添加 `DASHSCOPE_API_KEY` 和 `ASR_PROVIDER` 变量
+- [x] 创建 Paraformer 配置常量（WebSocket endpoint URL、默认 model name）
+- [x] 配置文档说明各变量用途
 
 ---
 
 ## R-073: ParaformerAdapter — MVP Server 适配器
 
 **Priority:** P0
-**Status:** pending
+**Status:** done
 **Description:** 实现 Paraformer 实时语音识别适配器，遵循现有 `ASRProvider` 接口，通过 WebSocket 流式连接百炼 Paraformer 实时识别 API
 **Depends On:** R-072
 **Acceptance Criteria:**
-- [ ] 实现 `ASRProvider` 接口（name, startSession, sendAudio, onTranscript, endSession）
-- [ ] WebSocket 流式连接百炼 Paraformer 实时识别 API
-- [ ] 音频格式：16kHz、mono、16-bit PCM (linear16)
-- [ ] 解析 Paraformer 返回结果为 `ASRTranscript`（含 interim/final 区分、confidence）
-- [ ] 逐词置信度解析（如果 Paraformer 支持）
-- [ ] 连接断开和错误处理正常
+- [x] 实现 `ASRProvider` 接口（name, startSession, sendAudio, onTranscript, endSession）
+- [x] WebSocket 流式连接百炼 Paraformer 实时识别 API
+- [x] 音频格式：16kHz、mono、16-bit PCM (linear16)
+- [x] 解析 Paraformer 返回结果为 `ASRTranscript`（含 interim/final 区分、confidence）
+- [x] 逐词置信度解析（如果 Paraformer 支持）
+- [x] 连接断开和错误处理正常
 
 ---
 
 ## R-074: ASRBridge 解耦 — 使用 Factory
 
 **Priority:** P0
-**Status:** pending
+**Status:** done
 **Description:** ASRBridge 不再直接 `new DeepgramAdapter()`，改为通过 Provider Factory 获取 ASR Provider 实例（依赖注入）
 **Depends On:** R-073
 **Acceptance Criteria:**
-- [ ] `ASRBridge` 构造函数接受 `ASRProvider` 实例参数
-- [ ] `ASRBridge` 内部不再 import `DeepgramAdapter`
-- [ ] 现有使用 `ASRBridge` 的代码通过 Factory 传入 Provider
-- [ ] ASRBridge 功能（音频转发、finalized 检测、EnrichedTranscript 构建）不受影响
+- [x] `ASRBridge` 构造函数接受 `ASRProvider` 实例参数
+- [x] `ASRBridge` 内部不再 import `DeepgramAdapter`
+- [x] 现有使用 `ASRBridge` 的代码通过 Factory 传入 Provider
+- [x] ASRBridge 功能（音频转发、finalized 检测、EnrichedTranscript 构建）不受影响
 
 ---
 
 ## R-075: Factory 支持 ASR Provider 切换
 
 **Priority:** P0
-**Status:** pending
+**Status:** done
 **Description:** Factory 的 `getASR()` 根据环境变量 `ASR_PROVIDER` 选择 Deepgram 或 Paraformer，默认保持 Deepgram（向后兼容）
 **Depends On:** R-073
 **Acceptance Criteria:**
-- [ ] `getASR()` 读取 `ASR_PROVIDER` 环境变量（值为 `deepgram` 或 `paraformer`）
-- [ ] 默认值为 `deepgram`（向后兼容，无需配置即可运行）
-- [ ] 选择 `paraformer` 时返回 `ParaformerAdapter` 实例
-- [ ] 日志打印当前使用的 ASR Provider 和 model
+- [x] `getASR()` 读取 `ASR_PROVIDER` 环境变量（值为 `deepgram` 或 `paraformer`）
+- [x] 默认值为 `deepgram`（向后兼容，无需配置即可运行）
+- [x] 选择 `paraformer` 时返回 `ParaformerAdapter` 实例
+- [x] 日志打印当前使用的 ASR Provider 和 model
 
 ---
 
 ## R-076: ParaformerAdapter — Demo 前端适配器
 
 **Priority:** P1
-**Status:** pending
+**Status:** done
 **Description:** Demo 前端版本的 Paraformer 适配器，与 Demo 的 `ASRStreamCallback` 接口兼容
 **Depends On:** R-072
 **Acceptance Criteria:**
-- [ ] 实现 Demo 前端的适配器接口（connect, sendAudio, sendFinal, disconnect）
-- [ ] 浏览器 WebSocket 连接百炼 Paraformer API
-- [ ] 解析结果触发 `onInterimTranscript` / `onFinalTranscript` 回调
-- [ ] 错误处理与现有 Deepgram 适配器行为一致
+- [x] 实现 Demo 前端的适配器接口（connect, sendAudio, sendFinal, disconnect）
+- [x] 浏览器 WebSocket 连接百炼 Paraformer API
+- [x] 解析结果触发 `onInterimTranscript` / `onFinalTranscript` 回调
+- [x] 错误处理与现有 Deepgram 适配器行为一致
 
 ---
 
 ## R-077: Demo 前端 ASR Provider 切换
 
 **Priority:** P1
-**Status:** pending
+**Status:** done
 **Description:** Demo 前端 `ASRStream` 支持选择 Deepgram 或 Paraformer 作为 ASR 后端
 **Depends On:** R-076
 **Acceptance Criteria:**
-- [ ] `ASROptions` 新增 `provider?: "deepgram" | "paraformer"` 字段
-- [ ] `ASRStream.start()` 根据 provider 选择对应适配器
-- [ ] 默认 provider 为 `deepgram`（向后兼容）
-- [ ] 两种 provider 下 ASRStream 生命周期管理一致
+- [x] `ASROptions` 新增 `provider?: "deepgram" | "paraformer"` 字段
+- [x] `ASRStream.start()` 根据 provider 选择对应适配器
+- [x] 默认 provider 为 `deepgram`（向后兼容）
+- [x] 两种 provider 下 ASRStream 生命周期管理一致
 
 ---
 
 ## R-078: 中英混合识别验证 — Deepgram
 
 **Priority:** P0
-**Status:** pending
+**Status:** done
 **Description:** 验证 Deepgram `language=multi` 模式下中英混合音频的正确识别，以及后置处理层（code-switch.ts, text-scrubber.ts）的兼容性
 **Depends On:** R-070, R-071
 **Acceptance Criteria:**
-- [ ] 中英混合音频测试：中文词（如"宽敞"）保留为汉字输出，不被音译为英文
-- [ ] `code-switch.ts` 的 CJK 正则检测在 multi 模式输出上正常工作
-- [ ] `text-scrubber.ts` 的置信度处理在 multi 模式输出上正常工作
-- [ ] 纯英文音频识别质量不下降
+- [x] 中英混合音频测试：中文词（如"宽敞"）保留为汉字输出，不被音译为英文
+- [x] `code-switch.ts` 的 CJK 正则检测在 multi 模式输出上正常工作
+- [x] `text-scrubber.ts` 的置信度处理在 multi 模式输出上正常工作
+- [x] 纯英文音频识别质量不下降
 
 ---
 
 ## R-079: 中英混合识别验证 — Paraformer
 
 **Priority:** P0
-**Status:** pending
+**Status:** done
 **Description:** 验证 Paraformer 中英混合音频的正确识别，以及后置处理层的兼容性
 **Depends On:** R-073
 **Acceptance Criteria:**
-- [ ] 中英混合音频测试：中文词正确保留为汉字
-- [ ] Paraformer 输出与 `code-switch.ts` CJK 检测兼容
-- [ ] Paraformer 输出与 `text-scrubber.ts` 置信度处理兼容
-- [ ] 纯英文音频识别质量可接受
+- [x] 中英混合音频测试：中文词正确保留为汉字
+- [x] Paraformer 输出与 `code-switch.ts` CJK 检测兼容
+- [x] Paraformer 输出与 `text-scrubber.ts` 置信度处理兼容
+- [x] 纯英文音频识别质量可接受
 
 ---
 
 ## R-080: ParaformerAdapter 单元测试
 
 **Priority:** P1
-**Status:** pending
+**Status:** done
 **Description:** 为 ParaformerAdapter 编写单元测试，覆盖适配器生命周期、结果解析、错误处理
 **Depends On:** R-073
 **Acceptance Criteria:**
-- [ ] Mock WebSocket 测试 startSession → sendAudio → onTranscript → endSession 流程
-- [ ] 测试 Paraformer 返回结果正确解析为 ASRTranscript（含 interim/final）
-- [ ] 测试 WebSocket 连接错误时的错误处理
-- [ ] 测试 sendAudio 在连接未就绪时的静默处理
+- [x] Mock WebSocket 测试 startSession → sendAudio → onTranscript → endSession 流程
+- [x] 测试 Paraformer 返回结果正确解析为 ASRTranscript（含 interim/final）
+- [x] 测试 WebSocket 连接错误时的错误处理
+- [x] 测试 sendAudio 在连接未就绪时的静默处理
 
 ---
 

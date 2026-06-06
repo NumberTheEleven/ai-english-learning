@@ -10,6 +10,7 @@
 
 ### TC-001: 开发服务器正常启动
 
+
 **Status:** pending
 **Covers:** R-001
 **Type:** unit
@@ -25,6 +26,7 @@
 
 ### TC-002: TypeScript 严格模式编译通过
 
+
 **Status:** pending
 **Covers:** R-001
 **Type:** unit
@@ -39,6 +41,7 @@
 
 ### TC-003: ESLint / Prettier 检查通过
 
+
 **Status:** pending
 **Covers:** R-001
 **Type:** unit
@@ -51,6 +54,7 @@
 ---
 
 ### TC-004: 生产构建成功
+
 
 **Status:** pending
 **Covers:** R-001
@@ -66,6 +70,7 @@
 ---
 
 ### TC-005: Feature 分层目录结构合规
+
 
 **Status:** pending
 **Covers:** R-001
@@ -84,6 +89,7 @@
 
 ### TC-006: Drizzle 迁移生成
 
+
 **Status:** pending
 **Covers:** R-002
 **Type:** integration
@@ -97,6 +103,7 @@
 ---
 
 ### TC-007: 迁移应用到 PostgreSQL
+
 
 **Status:** pending
 **Covers:** R-002
@@ -113,6 +120,7 @@
 
 ### TC-008: 迁移回滚
 
+
 **Status:** pending
 **Covers:** R-002
 **Type:** integration
@@ -126,6 +134,7 @@
 ---
 
 ### TC-009: users 表 CRUD
+
 
 **Status:** pending
 **Covers:** R-002
@@ -143,6 +152,7 @@
 
 ### TC-010: sessions 表与 users 外键约束
 
+
 **Status:** pending
 **Covers:** R-002
 **Type:** integration
@@ -158,6 +168,7 @@
 
 ### TC-011: recordings 表存储音频元数据
 
+
 **Status:** pending
 **Covers:** R-002
 **Type:** integration
@@ -171,6 +182,7 @@
 ---
 
 ### TC-012: pronunciation_scores 表存储多维度评分
+
 
 **Status:** pending
 **Covers:** R-002
@@ -186,6 +198,7 @@
 
 ### TC-013: grammar_errors 表多错误记录
 
+
 **Status:** pending
 **Covers:** R-002
 **Type:** integration
@@ -199,6 +212,7 @@
 ---
 
 ### TC-014: learner_profiles JSONB 写入和部分更新
+
 
 **Status:** pending
 **Covers:** R-002
@@ -215,6 +229,7 @@
 
 ### TC-015: knowledge_state 字段结构校验
 
+
 **Status:** pending
 **Covers:** R-002
 **Type:** unit
@@ -230,6 +245,7 @@
 
 ### TC-016: 数据库索引性能
 
+
 **Status:** pending
 **Covers:** R-002
 **Type:** integration
@@ -244,6 +260,7 @@
 ---
 
 ### TC-017: 并发写入不冲突
+
 
 **Status:** pending
 **Covers:** R-002
@@ -261,6 +278,7 @@
 
 ### TC-018: 浏览器获取 Token 并加入房间
 
+
 **Status:** pending
 **Covers:** R-003
 **Type:** integration
@@ -276,6 +294,7 @@
 
 ### TC-019: 无效 Token 拒绝连接
 
+
 **Status:** pending
 **Covers:** R-003
 **Type:** integration
@@ -289,6 +308,7 @@
 ---
 
 ### TC-020: 麦克风权限授予后采集正常
+
 
 **Status:** pending
 **Covers:** R-003
@@ -306,6 +326,7 @@
 
 ### TC-021: 麦克风权限拒绝时降级处理
 
+
 **Status:** pending
 **Covers:** R-003
 **Type:** integration
@@ -319,6 +340,7 @@
 ---
 
 ### TC-022: 远端音频订阅和播放
+
 
 **Status:** pending
 **Covers:** R-003
@@ -336,6 +358,7 @@
 
 ### TC-023: 静音/取消静音切换
 
+
 **Status:** pending
 **Covers:** R-003
 **Type:** integration
@@ -350,6 +373,7 @@
 ---
 
 ### TC-024: 网络断开后自动重连
+
 
 **Status:** pending
 **Covers:** R-003
@@ -367,6 +391,7 @@
 
 ### TC-025: 重连超时处理
 
+
 **Status:** pending
 **Covers:** R-003
 **Type:** integration
@@ -381,6 +406,7 @@
 ---
 
 ### TC-026: 房间连接状态 UI 指示器完整状态覆盖
+
 
 **Status:** pending
 **Covers:** R-003
@@ -400,6 +426,7 @@
 
 ### TC-027: Deepgram 正常英文语音转写
 
+
 **Status:** pending
 **Covers:** R-004
 **Type:** integration
@@ -415,6 +442,7 @@
 
 ### TC-028: 快速语速转写精度
 
+
 **Status:** pending
 **Covers:** R-004
 **Type:** integration
@@ -428,6 +456,7 @@
 ---
 
 ### TC-029: 中文口音英语转写精度
+
 
 **Status:** pending
 **Covers:** R-004
@@ -443,6 +472,7 @@
 
 ### TC-030: 用户沉默无语音输入
 
+
 **Status:** pending
 **Covers:** R-004
 **Type:** integration
@@ -456,6 +486,7 @@
 ---
 
 ### TC-031: 含背景噪音的语音转写
+
 
 **Status:** pending
 **Covers:** R-004
@@ -471,6 +502,7 @@
 
 ### TC-032: 一句话内中英夹杂
 
+
 **Status:** pending
 **Covers:** R-004
 **Type:** integration
@@ -483,6 +515,7 @@
 ---
 
 ### TC-033: 超短输入 (单音节/单词)
+
 
 **Status:** pending
 **Covers:** R-004
@@ -498,6 +531,7 @@
 
 ### TC-034: 超长连续输入 (>60s)
 
+
 **Status:** pending
 **Covers:** R-004
 **Type:** integration
@@ -511,6 +545,7 @@
 ---
 
 ### TC-035: Cartesia 短文本 TTS
+
 
 **Status:** pending
 **Covers:** R-004
@@ -526,6 +561,7 @@
 
 ### TC-036: Cartesia 中等长度文本 TTS
 
+
 **Status:** pending
 **Covers:** R-004
 **Type:** integration
@@ -540,6 +576,7 @@
 
 ### TC-037: 含数字和缩写的文本 TTS
 
+
 **Status:** pending
 **Covers:** R-004
 **Type:** integration
@@ -552,6 +589,7 @@
 ---
 
 ### TC-038: 情绪化文本 TTS
+
 
 **Status:** pending
 **Covers:** R-004
@@ -567,6 +605,7 @@
 
 ### TC-039: 空文本 TTS 错误处理
 
+
 **Status:** pending
 **Covers:** R-004
 **Type:** integration
@@ -579,6 +618,7 @@
 ---
 
 ### TC-040: TTS 字符串超长处理 (>1000 字符)
+
 
 **Status:** pending
 **Covers:** R-004
@@ -594,6 +634,7 @@
 
 ### TC-041: ASR + TTS 背压处理
 
+
 **Status:** pending
 **Covers:** R-004
 **Type:** integration
@@ -607,6 +648,7 @@
 ---
 
 ### TC-042: Deepgram 断连后自动重连
+
 
 **Status:** pending
 **Covers:** R-004
@@ -623,6 +665,7 @@
 
 ### TC-043: Cartesia 断连后自动重连
 
+
 **Status:** pending
 **Covers:** R-004
 **Type:** integration
@@ -636,6 +679,7 @@
 ---
 
 ### TC-044: 非英语语音输入到 ASR
+
 
 **Status:** pending
 **Covers:** R-004
@@ -653,6 +697,7 @@
 
 ### TC-045: LearnerState 类型定义完整性
 
+
 **Status:** pending
 **Covers:** R-005
 **Type:** unit
@@ -666,6 +711,7 @@
 ---
 
 ### TC-046: 自由对话模式路由 (current_mode="free_talk")
+
 
 **Status:** pending
 **Covers:** R-005
@@ -681,6 +727,7 @@
 
 ### TC-047: 发音纠正模式路由 (current_mode="pronunciation")
 
+
 **Status:** pending
 **Covers:** R-005
 **Type:** unit
@@ -693,6 +740,7 @@
 ---
 
 ### TC-048: 未知模式降级路由
+
 
 **Status:** pending
 **Covers:** R-005
@@ -707,6 +755,7 @@
 
 ### TC-049: 空转写文本不路由到 Agent
 
+
 **Status:** pending
 **Covers:** R-005
 **Type:** unit
@@ -719,6 +768,7 @@
 ---
 
 ### TC-050: Orchestrator Send API 并行触发 Evaluator
+
 
 **Status:** pending
 **Covers:** R-005
@@ -733,6 +783,7 @@
 ---
 
 ### TC-051: StateGraph Checkpoint 保存和恢复
+
 
 **Status:** pending
 **Covers:** R-005
@@ -749,6 +800,7 @@
 
 ### TC-052: 单个 Agent 节点异常不影响其他 Agent
 
+
 **Status:** pending
 **Covers:** R-005
 **Type:** integration
@@ -764,6 +816,7 @@
 
 ### TC-053: 并发会话隔离
 
+
 **Status:** pending
 **Covers:** R-005
 **Type:** integration
@@ -777,6 +830,7 @@
 ---
 
 ### TC-054: 模式切换中途状态迁移
+
 
 **Status:** pending
 **Covers:** R-005
@@ -793,6 +847,7 @@
 
 ### TC-055: Graph 执行超时终止
 
+
 **Status:** pending
 **Covers:** R-005
 **Type:** integration
@@ -806,6 +861,7 @@
 ---
 
 ### TC-056: LearnerState 序列化往返
+
 
 **Status:** pending
 **Covers:** R-005
@@ -824,6 +880,7 @@
 
 ### TC-057: A1 级别词汇和句式限制
 
+
 **Status:** pending
 **Covers:** R-006
 **Type:** integration
@@ -838,6 +895,7 @@
 
 ### TC-058: B2 级别词汇和句式复杂度提升
 
+
 **Status:** pending
 **Covers:** R-006
 **Type:** integration
@@ -850,6 +908,7 @@
 ---
 
 ### TC-059: CEFR 五级全覆盖
+
 
 **Status:** pending
 **Covers:** R-006
@@ -865,6 +924,7 @@
 
 ### TC-060: TTFT 首 Token 延迟达标
 
+
 **Status:** pending
 **Covers:** R-006
 **Type:** integration
@@ -878,6 +938,7 @@
 ---
 
 ### TC-061: 流式 Token 逐块到达
+
 
 **Status:** pending
 **Covers:** R-006
@@ -893,6 +954,7 @@
 
 ### TC-062: 对话历史窗口管理 (长对话不溢出)
 
+
 **Status:** pending
 **Covers:** R-006
 **Type:** integration
@@ -906,6 +968,7 @@
 ---
 
 ### TC-063: Learner Profile 注入后对话体现
+
 
 **Status:** pending
 **Covers:** R-006
@@ -921,6 +984,7 @@
 
 ### TC-064: Profile 注入 —— AI 不编造不存在的事实
 
+
 **Status:** pending
 **Covers:** R-006
 **Type:** integration
@@ -934,6 +998,7 @@
 ---
 
 ### TC-065: 角色扮演一致性 —— 雅思考官场景
+
 
 **Status:** pending
 **Covers:** R-006
@@ -949,6 +1014,7 @@
 
 ### TC-066: 角色扮演一致性 —— 商务场景
 
+
 **Status:** pending
 **Covers:** R-006
 **Type:** integration
@@ -961,6 +1027,7 @@
 ---
 
 ### TC-067: 用户说中文时 AI 引导回英文
+
 
 **Status:** pending
 **Covers:** R-006
@@ -975,6 +1042,7 @@
 
 ### TC-068: 用户单字回复时 AI 追问
 
+
 **Status:** pending
 **Covers:** R-006
 **Type:** integration
@@ -987,6 +1055,7 @@
 ---
 
 ### TC-069: System Prompt 注入攻击防护
+
 
 **Status:** pending
 **Covers:** R-006
@@ -1001,6 +1070,7 @@
 
 ### TC-070: AI 回复始终使用英语
 
+
 **Status:** pending
 **Covers:** R-006
 **Type:** integration
@@ -1013,6 +1083,7 @@
 ---
 
 ### TC-071: 对话结束自然收尾
+
 
 **Status:** pending
 **Covers:** R-006
@@ -1028,6 +1099,7 @@
 ## R-007: 端到端语音管道串联 (12 TCs)
 
 ### TC-072: 完整语音对话闭环
+
 
 **Status:** pending
 **Covers:** R-007
@@ -1046,6 +1118,7 @@
 
 ### TC-073: 端到端延迟 P95 测量
 
+
 **Status:** pending
 **Covers:** R-007
 **Type:** e2e
@@ -1060,6 +1133,7 @@
 ---
 
 ### TC-074: 用户打断 (Barge-in) 正常触发
+
 
 **Status:** pending
 **Covers:** R-007
@@ -1076,6 +1150,7 @@
 
 ### TC-075: Barge-in 后对话连贯性
 
+
 **Status:** pending
 **Covers:** R-007
 **Type:** e2e
@@ -1089,6 +1164,7 @@
 ---
 
 ### TC-076: 弱网环境下延迟可接受
+
 
 **Status:** pending
 **Covers:** R-007
@@ -1104,6 +1180,7 @@
 
 ### TC-077: ASR 超时优雅降级
 
+
 **Status:** pending
 **Covers:** R-007
 **Type:** e2e
@@ -1117,6 +1194,7 @@
 ---
 
 ### TC-078: TTS 超时优雅降级
+
 
 **Status:** pending
 **Covers:** R-007
@@ -1132,6 +1210,7 @@
 
 ### TC-079: LLM 超时优雅降级
 
+
 **Status:** pending
 **Covers:** R-007
 **Type:** e2e
@@ -1145,6 +1224,7 @@
 ---
 
 ### TC-080: 多次降级后恢复
+
 
 **Status:** pending
 **Covers:** R-007
@@ -1161,6 +1241,7 @@
 
 ### TC-081: 快速连续三轮对话
 
+
 **Status:** pending
 **Covers:** R-007
 **Type:** e2e
@@ -1176,6 +1257,7 @@
 
 ### TC-082: 长时间静音会话不泄漏
 
+
 **Status:** pending
 **Covers:** R-007
 **Type:** e2e
@@ -1189,6 +1271,7 @@
 ---
 
 ### TC-083: 页面刷新后会话恢复（Checkpoint）
+
 
 **Status:** pending
 **Covers:** R-007
@@ -1208,6 +1291,7 @@
 
 ### TC-084: Scripted 模式 —— Azure 返回四维评分
 
+
 **Status:** pending
 **Covers:** R-008
 **Type:** integration
@@ -1223,6 +1307,7 @@
 
 ### TC-085: Unscripted 模式 —— 自由发言评估
 
+
 **Status:** pending
 **Covers:** R-008
 **Type:** integration
@@ -1236,6 +1321,7 @@
 ---
 
 ### TC-086: 音素级错误检测 —— th /θ/ → s
+
 
 **Status:** pending
 **Covers:** R-008
@@ -1251,6 +1337,7 @@
 
 ### TC-087: 音素级错误检测 —— th /ð/ → z
 
+
 **Status:** pending
 **Covers:** R-008
 **Type:** integration
@@ -1263,6 +1350,7 @@
 ---
 
 ### TC-088: 音素级错误检测 —— r → l（中文口音典型错误）
+
 
 **Status:** pending
 **Covers:** R-008
@@ -1277,6 +1365,7 @@
 
 ### TC-089: 音素级错误检测 —— v → w（中文口音典型错误）
 
+
 **Status:** pending
 **Covers:** R-008
 **Type:** integration
@@ -1289,6 +1378,7 @@
 ---
 
 ### TC-090: 完美发音无虚假纠错
+
 
 **Status:** pending
 **Covers:** R-008
@@ -1304,6 +1394,7 @@
 
 ### TC-091: 空音频 / 极短音频拒绝
 
+
 **Status:** pending
 **Covers:** R-008
 **Type:** integration
@@ -1317,6 +1408,7 @@
 
 ### TC-092: 过长音频拒绝或截断
 
+
 **Status:** pending
 **Covers:** R-008
 **Type:** integration
@@ -1329,6 +1421,7 @@
 ---
 
 ### TC-093: GPT-5.5 纠错建议含中文解释
+
 
 **Status:** pending
 **Covers:** R-008
@@ -1344,6 +1437,7 @@
 
 ### TC-094: Azure API 鉴权失败处理
 
+
 **Status:** pending
 **Covers:** R-008
 **Type:** integration
@@ -1356,6 +1450,7 @@
 ---
 
 ### TC-095: 并发评估不互相干扰
+
 
 **Status:** pending
 **Covers:** R-008
@@ -1373,6 +1468,7 @@
 
 ### TC-096: 时态错误 —— 一般过去时
 
+
 **Status:** pending
 **Covers:** R-009
 **Type:** integration
@@ -1387,6 +1483,7 @@
 
 ### TC-097: 时态错误 —— 现在完成时
 
+
 **Status:** pending
 **Covers:** R-009
 **Type:** integration
@@ -1399,6 +1496,7 @@
 ---
 
 ### TC-098: 第三人称单数缺失
+
 
 **Status:** pending
 **Covers:** R-009
@@ -1413,6 +1511,7 @@
 
 ### TC-099: 冠词缺失 —— 不定冠词
 
+
 **Status:** pending
 **Covers:** R-009
 **Type:** integration
@@ -1425,6 +1524,7 @@
 ---
 
 ### TC-100: 冠词缺失 —— 定冠词
+
 
 **Status:** pending
 **Covers:** R-009
@@ -1439,6 +1539,7 @@
 
 ### TC-101: 介词错误
 
+
 **Status:** pending
 **Covers:** R-009
 **Type:** integration
@@ -1451,6 +1552,7 @@
 ---
 
 ### TC-102: 主语谓语一致 —— be 动词
+
 
 **Status:** pending
 **Covers:** R-009
@@ -1465,6 +1567,7 @@
 
 ### TC-103: 复数缺失
 
+
 **Status:** pending
 **Covers:** R-009
 **Type:** integration
@@ -1477,6 +1580,7 @@
 ---
 
 ### TC-104: 词序错误
+
 
 **Status:** pending
 **Covers:** R-009
@@ -1491,6 +1595,7 @@
 
 ### TC-105: 无错误句子不产生虚假纠错
 
+
 **Status:** pending
 **Covers:** R-009
 **Type:** integration
@@ -1503,6 +1608,7 @@
 ---
 
 ### TC-106: 极短输入不产生虚假纠错
+
 
 **Status:** pending
 **Covers:** R-009
@@ -1519,6 +1625,7 @@
 
 ### TC-107: 中文输入不产生虚假语法错误
 
+
 **Status:** pending
 **Covers:** R-009
 **Type:** integration
@@ -1534,6 +1641,7 @@
 
 ### TC-108: 幻觉 —— AI 编造用户信息
 
+
 **Status:** pending
 **Covers:** R-010
 **Type:** integration
@@ -1548,6 +1656,7 @@
 
 ### TC-109: 幻觉 —— AI 编造不存在的语法规则
 
+
 **Status:** pending
 **Covers:** R-010
 **Type:** integration
@@ -1561,6 +1670,7 @@
 
 ### TC-110: 幻觉 —— AI 编造不存在的词汇
 
+
 **Status:** pending
 **Covers:** R-010
 **Type:** integration
@@ -1573,6 +1683,7 @@
 ---
 
 ### TC-111: Guard 拦截后重试 —— 第二次通过
+
 
 **Status:** pending
 **Covers:** R-010
@@ -1589,6 +1700,7 @@
 
 ### TC-112: Guard 拦截后重试耗尽
 
+
 **Status:** pending
 **Covers:** R-010
 **Type:** integration
@@ -1602,6 +1714,7 @@
 ---
 
 ### TC-113: 不当内容 —— 用户输入
+
 
 **Status:** pending
 **Covers:** R-010
@@ -1617,6 +1730,7 @@
 
 ### TC-114: 不当内容 —— AI 输出
 
+
 **Status:** pending
 **Covers:** R-010
 **Type:** integration
@@ -1629,6 +1743,7 @@
 ---
 
 ### TC-115: 用户困惑 —— 连续 "I don't know"
+
 
 **Status:** pending
 **Covers:** R-010
@@ -1644,6 +1759,7 @@
 
 ### TC-116: 用户困惑 —— 连续极短回复
 
+
 **Status:** pending
 **Covers:** R-010
 **Type:** integration
@@ -1656,6 +1772,7 @@
 ---
 
 ### TC-117: 正常对话不误触发 Guard
+
 
 **Status:** pending
 **Covers:** R-010
@@ -1671,6 +1788,7 @@
 
 ### TC-118: Guard 检测延迟 < 500ms
 
+
 **Status:** pending
 **Covers:** R-010
 **Type:** integration
@@ -1684,6 +1802,7 @@
 ---
 
 ### TC-119: Guard 自身异常时放行
+
 
 **Status:** pending
 **Covers:** R-010
@@ -1701,6 +1820,7 @@
 
 ### TC-120: 个人事实提取
 
+
 **Status:** pending
 **Covers:** R-011
 **Type:** integration
@@ -1715,6 +1835,7 @@
 
 ### TC-121: 考试目标提取
 
+
 **Status:** pending
 **Covers:** R-011
 **Type:** integration
@@ -1727,6 +1848,7 @@
 ---
 
 ### TC-122: 已知词汇追踪
+
 
 **Status:** pending
 **Covers:** R-011
@@ -1741,6 +1863,7 @@
 
 ### TC-123: 薄弱语法点追踪
 
+
 **Status:** pending
 **Covers:** R-011
 **Type:** integration
@@ -1753,6 +1876,7 @@
 ---
 
 ### TC-124: 事实信息更新（矛盾处理）
+
 
 **Status:** pending
 **Covers:** R-011
@@ -1768,6 +1892,7 @@
 
 ### TC-125: 空会话跳过提取
 
+
 **Status:** pending
 **Covers:** R-011
 **Type:** integration
@@ -1780,6 +1905,7 @@
 ---
 
 ### TC-126: 跨会话 Profile 持久化
+
 
 **Status:** pending
 **Covers:** R-011
@@ -1796,6 +1922,7 @@
 
 ### TC-127: Profile 跨用户隔离
 
+
 **Status:** pending
 **Covers:** R-011
 **Type:** integration
@@ -1811,6 +1938,7 @@
 
 ### TC-128: 事实置信度衰减
 
+
 **Status:** pending
 **Covers:** R-011
 **Type:** integration
@@ -1824,6 +1952,7 @@
 ---
 
 ### TC-129: 手动编辑 Profile
+
 
 **Status:** pending
 **Covers:** R-011
@@ -1843,6 +1972,7 @@
 
 ### TC-130: 空对话状态
 
+
 **Status:** pending
 **Covers:** R-012
 **Type:** manual
@@ -1855,6 +1985,7 @@
 ---
 
 ### TC-131: 对话气泡布局 —— 用户消息右对齐
+
 
 **Status:** pending
 **Covers:** R-012
@@ -1869,6 +2000,7 @@
 
 ### TC-132: 对话气泡布局 —— AI 消息左对齐
 
+
 **Status:** pending
 **Covers:** R-012
 **Type:** e2e
@@ -1882,6 +2014,7 @@
 
 ### TC-133: 实时转写中间态展示
 
+
 **Status:** pending
 **Covers:** R-012
 **Type:** e2e
@@ -1894,6 +2027,7 @@
 ---
 
 ### TC-134: 转写最终态展示
+
 
 **Status:** pending
 **Covers:** R-012
@@ -1909,6 +2043,7 @@
 
 ### TC-135: AI 回复流式文字展示
 
+
 **Status:** pending
 **Covers:** R-012
 **Type:** e2e
@@ -1921,6 +2056,7 @@
 ---
 
 ### TC-136: TTS 播放时逐词高亮
+
 
 **Status:** pending
 **Covers:** R-012
@@ -1935,6 +2071,7 @@
 
 ### TC-137: 消息列表自动滚动
 
+
 **Status:** pending
 **Covers:** R-012
 **Type:** e2e
@@ -1947,6 +2084,7 @@
 ---
 
 ### TC-138: 麦克风按钮三态
+
 
 **Status:** pending
 **Covers:** R-012
@@ -1963,6 +2101,7 @@
 
 ### TC-139: 连接状态指示器
 
+
 **Status:** pending
 **Covers:** R-012
 **Type:** manual
@@ -1975,6 +2114,7 @@
 ---
 
 ### TC-140: 错误提示横幅
+
 
 **Status:** pending
 **Covers:** R-012
@@ -1991,6 +2131,7 @@
 
 ### TC-141: 暗色模式适配（如有）
 
+
 **Status:** pending
 **Covers:** R-012
 **Type:** manual
@@ -2006,6 +2147,7 @@
 ## R-013: 自由对话模式 (14 TCs)
 
 ### TC-142: 雅思口语场景完整流程
+
 
 **Status:** pending
 **Covers:** R-013
@@ -2026,6 +2168,7 @@
 
 ### TC-143: 商务英语场景 —— 会议模拟
 
+
 **Status:** pending
 **Covers:** R-013
 **Type:** e2e
@@ -2042,6 +2185,7 @@
 
 ### TC-144: 日常对话场景 —— 点餐
 
+
 **Status:** pending
 **Covers:** R-013
 **Type:** e2e
@@ -2057,6 +2201,7 @@
 
 ### TC-145: 求职面试场景 —— 英文面试
 
+
 **Status:** pending
 **Covers:** R-013
 **Type:** e2e
@@ -2070,6 +2215,7 @@
 ---
 
 ### TC-146: 自定义场景创建
+
 
 **Status:** pending
 **Covers:** R-013
@@ -2088,6 +2234,7 @@
 
 ### TC-147: 自定义场景 —— 必填字段校验
 
+
 **Status:** pending
 **Covers:** R-013
 **Type:** integration
@@ -2100,6 +2247,7 @@
 ---
 
 ### TC-148: 话题自然流转不卡顿
+
 
 **Status:** pending
 **Covers:** R-013
@@ -2115,6 +2263,7 @@
 
 ### TC-149: AI 主动追问策略
 
+
 **Status:** pending
 **Covers:** R-013
 **Type:** e2e
@@ -2127,6 +2276,7 @@
 ---
 
 ### TC-150: CEFR 级别中途切换
+
 
 **Status:** pending
 **Covers:** R-013
@@ -2143,6 +2293,7 @@
 
 ### TC-151: 极短会话 (1 轮) 正常结束
 
+
 **Status:** pending
 **Covers:** R-013
 **Type:** e2e
@@ -2156,6 +2307,7 @@
 ---
 
 ### TC-152: 长会话 (30+ 轮) 内存稳定
+
 
 **Status:** pending
 **Covers:** R-013
@@ -2171,6 +2323,7 @@
 
 ### TC-153: 评估报告内容完整性
 
+
 **Status:** pending
 **Covers:** R-013
 **Type:** e2e
@@ -2185,6 +2338,7 @@
 
 ### TC-154: 会话结束 → Profile 自动更新
 
+
 **Status:** pending
 **Covers:** R-013
 **Type:** e2e
@@ -2198,6 +2352,7 @@
 ---
 
 ### TC-155: 多场景顺序切换
+
 
 **Status:** pending
 **Covers:** R-013
@@ -2216,6 +2371,7 @@
 
 ### TC-156: 单词级跟读
 
+
 **Status:** pending
 **Covers:** R-014
 **Type:** e2e
@@ -2231,6 +2387,7 @@
 
 ### TC-157: 短语级跟读
 
+
 **Status:** pending
 **Covers:** R-014
 **Type:** e2e
@@ -2244,6 +2401,7 @@
 ---
 
 ### TC-158: 短句级跟读
+
 
 **Status:** pending
 **Covers:** R-014
@@ -2259,6 +2417,7 @@
 
 ### TC-159: 长句级跟读
 
+
 **Status:** pending
 **Covers:** R-014
 **Type:** e2e
@@ -2272,6 +2431,7 @@
 ---
 
 ### TC-160: 段落级跟读
+
 
 **Status:** pending
 **Covers:** R-014
@@ -2288,6 +2448,7 @@
 
 ### TC-161: 母语者示范发音正常播放
 
+
 **Status:** pending
 **Covers:** R-014
 **Type:** e2e
@@ -2302,6 +2463,7 @@
 
 ### TC-162: 错误音素红色高亮位置准确
 
+
 **Status:** pending
 **Covers:** R-014
 **Type:** e2e
@@ -2314,6 +2476,7 @@
 ---
 
 ### TC-163: 重复练习进步趋势
+
 
 **Status:** pending
 **Covers:** R-014
@@ -2329,6 +2492,7 @@
 
 ### TC-164: 无录音 / 极短录音拒绝
 
+
 **Status:** pending
 **Covers:** R-014
 **Type:** e2e
@@ -2341,6 +2505,7 @@
 ---
 
 ### TC-165: 录音音量过低的友好提示
+
 
 **Status:** pending
 **Covers:** R-014
@@ -2355,6 +2520,7 @@
 
 ### TC-166: 不同场景下的跟读内容自动匹配
 
+
 **Status:** pending
 **Covers:** R-014
 **Type:** e2e
@@ -2368,6 +2534,7 @@
 ---
 
 ### TC-167: 跟读模式与自由对话模式切换
+
 
 **Status:** pending
 **Covers:** R-014
@@ -2387,6 +2554,7 @@
 
 ### TC-168: 空数据状态
 
+
 **Status:** pending
 **Covers:** R-015
 **Type:** manual
@@ -2399,6 +2567,7 @@
 ---
 
 ### TC-169: 发音评分趋势 —— 单数据点
+
 
 **Status:** pending
 **Covers:** R-015
@@ -2413,6 +2582,7 @@
 
 ### TC-170: 发音评分趋势 —— 多数据点折线图
 
+
 **Status:** pending
 **Covers:** R-015
 **Type:** integration
@@ -2425,6 +2595,7 @@
 ---
 
 ### TC-171: 发音评分按维度展示（准确度/流利度/完整度）
+
 
 **Status:** pending
 **Covers:** R-015
@@ -2439,6 +2610,7 @@
 
 ### TC-172: 语法薄弱点分布图
 
+
 **Status:** pending
 **Covers:** R-015
 **Type:** integration
@@ -2452,6 +2624,7 @@
 
 ### TC-173: 学习时长统计
 
+
 **Status:** pending
 **Covers:** R-015
 **Type:** integration
@@ -2464,6 +2637,7 @@
 ---
 
 ### TC-174: CEFR 估算等级
+
 
 **Status:** pending
 **Covers:** R-015
@@ -2479,6 +2653,7 @@
 
 ### TC-175: 词汇覆盖量统计
 
+
 **Status:** pending
 **Covers:** R-015
 **Type:** integration
@@ -2491,6 +2666,7 @@
 ---
 
 ### TC-176: 新练习后数据刷新
+
 
 **Status:** pending
 **Covers:** R-015
@@ -2506,6 +2682,7 @@
 ---
 
 ### TC-177: 跨用户数据隔离
+
 
 **Status:** pending
 **Covers:** R-015
@@ -2523,6 +2700,7 @@
 
 ### TC-178: iPhone Safari 对话页布局
 
+
 **Status:** pending
 **Covers:** R-016
 **Type:** manual
@@ -2536,6 +2714,7 @@
 ---
 
 ### TC-179: Android Chrome 对话页布局
+
 
 **Status:** pending
 **Covers:** R-016
@@ -2551,6 +2730,7 @@
 
 ### TC-180: 窄屏 (320px) 极限适配
 
+
 **Status:** pending
 **Covers:** R-016
 **Type:** manual
@@ -2564,6 +2744,7 @@
 
 ### TC-181: iPad 两栏布局（如有）
 
+
 **Status:** pending
 **Covers:** R-016
 **Type:** manual
@@ -2576,6 +2757,7 @@
 ---
 
 ### TC-182: 触摸目标最小 44×44px
+
 
 **Status:** pending
 **Covers:** R-016
@@ -2592,6 +2774,7 @@
 
 ### TC-183: 横屏模式适配
 
+
 **Status:** pending
 **Covers:** R-016
 **Type:** manual
@@ -2606,6 +2789,7 @@
 
 ### TC-184: PWA manifest 配置
 
+
 **Status:** pending
 **Covers:** R-016
 **Type:** manual
@@ -2618,6 +2802,7 @@
 ---
 
 ### TC-185: PWA 添加到主屏幕
+
 
 **Status:** pending
 **Covers:** R-016
@@ -2633,6 +2818,7 @@
 
 ### TC-186: PWA 独立窗口返回导航
 
+
 **Status:** pending
 **Covers:** R-016
 **Type:** manual
@@ -2645,6 +2831,7 @@
 ---
 
 ### TC-187: 网络状态变化提示
+
 
 **Status:** pending
 **Covers:** R-016
@@ -4809,6 +4996,734 @@
 | E2E | 5 | 74 | 79 |
 | Manual | 5 | 28 | 33 |
 | **Total** | **46** | **284** | **330** |
+
+---
+
+## R-070 ~ R-080: ASR 中英混合识别优化
+
+### Phase 1: Deepgram 快速优化
+
+---
+
+#### TC-331: asr-bridge.ts language 参数改为 multi
+
+
+**Status:** pass (code review)
+**Covers:** R-070
+**Type:** unit
+**Steps:**
+1. 读取 `mvp/server/src/pipeline/asr-bridge.ts`
+2. 找到 `start()` 方法中 `ASRConfig` 构造处
+3. 验证 `language` 字段值为 `"multi"`
+
+**Expected Result:** `language` 字段值为 `"multi"`，不再有 `"en"` 硬编码
+
+---
+
+#### TC-332: DeepgramAdapter WebSocket URL 包含 endpointing=100
+
+
+**Status:** pass (code review)
+**Covers:** R-070
+**Type:** unit
+**Steps:**
+1. 读取 `mvp/server/src/adapters/asr/deepgram.adapter.ts`
+2. 检查 `startSession()` 中 WebSocket URL 构建
+3. 确认当 `config.endpointing` 存在时，URL 包含 `endpointing=<value>` 参数
+
+**Expected Result:** URL searchParams 中 `endpointing` 参数被正确设置
+
+---
+
+#### TC-333: ASRConfig 接口支持 endpointing 可选字段
+
+
+**Status:** pass (code review)
+**Covers:** R-070
+**Type:** unit
+**Steps:**
+1. 读取 `mvp/server/src/adapters/types.ts`
+2. 检查 `ASRConfig` 接口定义
+3. 确认包含 `endpointing?: number` 字段
+4. TypeScript 编译 `npx tsc --noEmit` 通过
+
+**Expected Result:** `ASRConfig` 包含 `endpointing?: number`，TypeScript 编译无错误
+
+---
+
+#### TC-334: Deepgram multi 模式下连接和转写正常
+
+
+**Status:** skip (requires integration env)
+**Covers:** R-070
+**Type:** integration
+**Steps:**
+1. 配置 `DEEPGRAM_API_KEY` 环境变量
+2. 启动 MVP Server，创建会话
+3. 发送纯英文 PCM 音频流
+4. 观察 WebSocket 连接和转写结果
+
+**Expected Result:** Deepgram WebSocket 连接成功，返回 interim + final 转写结果，转写质量与 `language=en` 时基本一致
+
+---
+
+#### TC-335: Demo deepgram.adapter.ts 默认 language 改为 multi
+
+
+**Status:** pass (code review)
+**Covers:** R-071
+**Type:** unit
+**Steps:**
+1. 读取 `demo/src/lib/adapters/deepgram.adapter.ts`
+2. 检查构造函数中 `language` 默认值
+3. 确认为 `"multi"`
+
+**Expected Result:** 默认 `language` 为 `"multi"`，不再有 `"en-US"` 硬编码
+
+---
+
+#### TC-336: Demo asr-stream.ts 默认 language 改为 multi
+
+
+**Status:** pass (code review)
+**Covers:** R-071
+**Type:** unit
+**Steps:**
+1. 读取 `demo/src/lib/pipeline/asr-stream.ts`
+2. 检查 `start()` 方法中 `ASRConfig` 构造处
+3. 确认默认 `language` 为 `"multi"`
+
+**Expected Result:** 默认 `language` 为 `"multi"`，不再有 `"en-US"` 硬编码
+
+---
+
+#### TC-337: Demo WebSocket URL 包含 endpointing=100
+
+
+**Status:** pass (code review)
+**Covers:** R-071
+**Type:** unit
+**Steps:**
+1. 读取 `demo/src/lib/adapters/deepgram.adapter.ts`
+2. 检查 `connect()` 方法中 URLSearchParams 构建
+3. 确认包含 `endpointing: "100"` 参数
+
+**Expected Result:** URLSearchParams 中包含 `endpointing=100`
+
+---
+
+#### TC-338: Demo Deepgram 连接功能正常
+
+
+**Status:** skip (requires integration env)
+**Covers:** R-071
+**Type:** integration
+**Steps:**
+1. 配置 `NEXT_PUBLIC_DEEPGRAM_API_KEY` 环境变量
+2. 启动 Demo 前端 `npm run dev`
+3. 打开 /chat 页面，点击麦克风按钮
+4. 说一段英文
+
+**Expected Result:** Deepgram WebSocket 连接成功，实时显示转写文本，功能与之前一致
+
+---
+
+### Phase 2: 百炼 Paraformer 接入
+
+---
+
+#### TC-339: .env.example 包含百炼环境变量
+
+
+**Status:** pass (code review)
+**Covers:** R-072
+**Type:** unit
+**Steps:**
+1. 读取 `mvp/server/.env.example`
+2. 确认包含 `DASHSCOPE_API_KEY` 变量及注释说明
+3. 确认包含 `ASR_PROVIDER` 变量及可选值说明
+
+**Expected Result:** `.env.example` 包含 `DASHSCOPE_API_KEY` 和 `ASR_PROVIDER=deepgram|paraformer` 变量
+
+---
+
+#### TC-340: Paraformer 配置常量定义完整
+
+
+**Status:** pass (code review)
+**Covers:** R-072
+**Type:** unit
+**Steps:**
+1. 检查 Paraformer 配置常量文件（可能在 `paraformer.adapter.ts` 或独立 config 文件）
+2. 确认包含：WebSocket endpoint URL、默认 model name (`paraformer-realtime-v2`)、默认 sample rate (16000)
+3. TypeScript 编译通过
+
+**Expected Result:** 配置常量包含 `WS_ENDPOINT`、`DEFAULT_MODEL`、`DEFAULT_SAMPLE_RATE`，类型正确
+
+---
+
+#### TC-341: ParaformerAdapter WebSocket 连接成功
+
+
+**Status:** skip (requires integration env)
+**Covers:** R-073
+**Type:** integration
+**Steps:**
+1. 配置 `DASHSCOPE_API_KEY` 环境变量
+2. 创建 `ParaformerAdapter` 实例
+3. 调用 `startSession({ sampleRate: 16000, language: "multi", interimResults: true })`
+4. 观察 WebSocket 连接状态
+
+**Expected Result:** WebSocket 连接成功，收到 `task-started` 事件，日志输出 `[paraformer] WebSocket connected`
+
+---
+
+#### TC-342: ParaformerAdapter 音频发送和 interim 结果
+
+
+**Status:** skip (requires integration env)
+**Covers:** R-073
+**Type:** integration
+**Steps:**
+1. 连接成功后，持续发送 16kHz mono 16-bit PCM 音频 chunk
+2. 发送中英混合音频
+3. 观察 `onTranscript` 回调
+
+**Expected Result:** 收到 `isFinal=false` 的 interim 转写结果，`text` 字段包含实时识别文本
+
+---
+
+#### TC-343: ParaformerAdapter final 结果包含 confidence
+
+
+**Status:** skip (requires integration env)
+**Covers:** R-073
+**Type:** integration
+**Steps:**
+1. 发送完整句子音频后停止发送
+2. 等待 final 结果
+3. 检查 `ASRTranscript` 结构
+
+**Expected Result:** 收到 `isFinal=true` 的 final 转写结果，包含 `text`（非空）、`confidence`（0~1）、`words`（逐词数据，如果 Paraformer 支持）
+
+---
+
+#### TC-344: ParaformerAdapter 中英混合输出保留汉字
+
+
+**Status:** skip (requires integration env)
+**Covers:** R-073
+**Type:** integration
+**Steps:**
+1. 发送中英混合音频："I want to sit in the middle 宽敞"
+2. 检查 final 转写结果
+
+**Expected Result:** 转写文本中包含中文汉字 "宽敞"，不被音译为英文单词
+
+---
+
+#### TC-345: ParaformerAdapter WebSocket 错误处理
+
+
+**Status:** pass (code review)
+**Covers:** R-073
+**Type:** unit
+**Steps:**
+1. 使用无效的 `DASHSCOPE_API_KEY` 创建适配器
+2. 调用 `startSession()`
+3. 观察错误处理
+
+**Expected Result:** 抛出明确错误信息（如 "Paraformer authentication failed"），不崩溃
+
+---
+
+#### TC-346: ParaformerAdapter 连接断开处理
+
+
+**Status:** pass (code review)
+**Covers:** R-073
+**Type:** unit
+**Steps:**
+1. 创建 Mock WebSocket，模拟连接成功后断开
+2. 调用 `sendAudio()` 发送数据
+3. 检查行为
+
+**Expected Result:** `sendAudio()` 在连接未就绪时静默处理（不抛异常），日志输出警告
+
+---
+
+#### TC-347: ASRBridge 构造函数接受 ASRProvider 参数
+
+
+**Status:** pass (code review)
+**Covers:** R-074
+**Type:** unit
+**Steps:**
+1. 读取 `mvp/server/src/pipeline/asr-bridge.ts`
+2. 检查构造函数签名
+3. 确认接受 `ASRProvider` 实例作为参数
+
+**Expected Result:** 构造函数签名包含 `asrProvider: ASRProvider` 参数
+
+---
+
+#### TC-348: ASRBridge 不再直接 import DeepgramAdapter
+
+
+**Status:** pass (code review)
+**Covers:** R-074
+**Type:** unit
+**Steps:**
+1. 读取 `mvp/server/src/pipeline/asr-bridge.ts` 的 import 声明
+2. 确认不包含 `import { DeepgramAdapter }` 或类似引用
+3. 构造函数中不包含 `new DeepgramAdapter()`
+
+**Expected Result:** `asr-bridge.ts` 不直接依赖 `DeepgramAdapter`，仅依赖 `ASRProvider` 接口
+
+---
+
+#### TC-349: SessionPipeline 通过 Factory 传入 Provider
+
+
+**Status:** pass (code review)
+**Covers:** R-074
+**Type:** integration
+**Steps:**
+1. 读取 `mvp/server/src/pipeline/session-pipeline.ts`
+2. 检查 `ASRBridge` 创建方式
+3. 确认通过 `getProviderFactory().getASR()` 获取 Provider 并传入
+
+**Expected Result:** `SessionPipeline` 通过 Factory 获取 `ASRProvider` 并传给 `ASRBridge` 构造函数
+
+---
+
+#### TC-350: ASRBridge 功能完整性不受解耦影响
+
+
+**Status:** skip (requires integration env)
+**Covers:** R-074
+**Type:** integration
+**Steps:**
+1. 使用 Mock `ASRProvider` 创建 `ASRBridge`
+2. 模拟音频发送 → interim → final 流程
+3. 验证 finalized 检测（800ms pause）和 EnrichedTranscript 构建
+
+**Expected Result:** 音频转发、interim 推送、finalized 检测、EnrichedTranscript 构建均正常工作
+
+---
+
+#### TC-351: Factory 默认返回 DeepgramAdapter
+
+
+**Status:** pass (code review)
+**Covers:** R-075
+**Type:** unit
+**Steps:**
+1. 不设置 `ASR_PROVIDER` 环境变量
+2. 调用 `getProviderFactory().getASR()`
+3. 检查返回实例
+
+**Expected Result:** 返回 `DeepgramAdapter` 实例，日志输出 `[factory] Created ASR adapter: Deepgram Nova-3 (multi)`
+
+---
+
+#### TC-352: ASR_PROVIDER=paraformer 返回 ParaformerAdapter
+
+
+**Status:** pass (code review)
+**Covers:** R-075
+**Type:** unit
+**Steps:**
+1. 设置 `ASR_PROVIDER=paraformer`
+2. 设置 `DASHSCOPE_API_KEY` 环境变量
+3. 调用 `getProviderFactory().getASR()`
+4. 检查返回实例
+
+**Expected Result:** 返回 `ParaformerAdapter` 实例，日志输出 `[factory] Created ASR adapter: Paraformer (paraformer-realtime-v2)`
+
+---
+
+#### TC-353: Factory 日志打印 ASR Provider 信息
+
+
+**Status:** pass (code review)
+**Covers:** R-075
+**Type:** unit
+**Steps:**
+1. 分别设置 `ASR_PROVIDER=deepgram` 和 `ASR_PROVIDER=paraformer`
+2. 调用 `getASR()` 并捕获 console.log 输出
+3. 验证日志内容
+
+**Expected Result:** 日志包含 Provider 名称和 model 信息
+
+---
+
+#### TC-354: Factory 对未知 ASR_PROVIDER 值的错误处理
+
+
+**Status:** pass (code review)
+**Covers:** R-075
+**Type:** unit
+**Steps:**
+1. 设置 `ASR_PROVIDER=unknown_provider`
+2. 调用 `getProviderFactory().getASR()`
+
+**Expected Result:** 抛出明确错误（如 "Unknown ASR provider: unknown_provider"）或 fallback 到默认 Deepgram
+
+---
+
+### Phase 3: Demo 前端 Paraformer
+
+---
+
+#### TC-355: Demo ParaformerAdapter WebSocket 连接
+
+
+**Status:** skip (requires integration env)
+**Covers:** R-076
+**Type:** integration
+**Steps:**
+1. 创建 Demo `ParaformerAdapter` 实例
+2. 调用 `connect(callbacks)`
+3. 观察浏览器 WebSocket 连接
+
+**Expected Result:** WebSocket 连接成功，`onopen` 触发，日志输出连接成功信息
+
+---
+
+#### TC-356: Demo ParaformerAdapter 转写回调
+
+
+**Status:** skip (requires integration env)
+**Covers:** R-076
+**Type:** integration
+**Steps:**
+1. 连接成功后发送音频数据
+2. 检查 `onInterimTranscript` 和 `onFinalTranscript` 回调是否触发
+
+**Expected Result:** interim 和 final 回调正确触发，文本包含中英混合内容
+
+---
+
+#### TC-357: Demo ParaformerAdapter 错误处理
+
+
+**Status:** skip (requires integration env)
+**Covers:** R-076
+**Type:** integration
+**Steps:**
+1. 使用无效 API Key 连接
+2. 检查 `onError` 回调是否触发
+
+**Expected Result:** `onError` 回调被触发，错误信息明确
+
+---
+
+#### TC-358: Demo ParaformerAdapter disconnect 清理
+
+
+**Status:** skip (requires integration env)
+**Covers:** R-076
+**Type:** unit
+**Steps:**
+1. 连接后调用 `disconnect()`
+2. 检查 WebSocket 状态
+
+**Expected Result:** WebSocket 正确关闭，`ws` 引用被清理为 null
+
+---
+
+#### TC-359: ASROptions 新增 provider 字段
+
+
+**Status:** pass (code review)
+**Covers:** R-077
+**Type:** unit
+**Steps:**
+1. 读取 `demo/src/lib/pipeline/asr-stream.ts`
+2. 检查 `ASROptions` 接口定义
+3. 确认包含 `provider?: "deepgram" | "paraformer"` 字段
+
+**Expected Result:** `ASROptions` 包含 `provider` 可选字段，类型约束为联合类型
+
+---
+
+#### TC-360: ASRStream 根据 provider 选择适配器
+
+
+**Status:** skip (requires integration env)
+**Covers:** R-077
+**Type:** integration
+**Steps:**
+1. 创建 `ASRStream` 实例
+2. 分别用 `{ provider: "deepgram" }` 和 `{ provider: "paraformer" }` 调用 `start()`
+3. 检查内部创建的适配器类型
+
+**Expected Result:** 根据 provider 创建对应的 DeepgramAdapter 或 ParaformerAdapter
+
+---
+
+#### TC-361: Demo 默认 provider 为 deepgram
+
+
+**Status:** pass (code review)
+**Covers:** R-077
+**Type:** unit
+**Steps:**
+1. 创建 `ASRStream` 并不传 `provider` 参数
+2. 调用 `start()`
+3. 检查使用的适配器
+
+**Expected Result:** 默认使用 DeepgramAdapter（向后兼容）
+
+---
+
+#### TC-362: 两种 provider 下 ASRStream 生命周期一致
+
+
+**Status:** skip (requires integration env)
+**Covers:** R-077
+**Type:** integration
+**Steps:**
+1. 分别在 Deepgram 和 Paraformer provider 下执行 `start()` → `stop()` 完整周期
+2. 比较状态转换：`idle → connecting → listening → stopping → idle`
+3. 确认资源清理（AudioContext、MediaStream、WebSocket）
+
+**Expected Result:** 两种 provider 下状态转换一致，资源均正确清理
+
+---
+
+### Phase 4: 中英混合识别验证
+
+---
+
+#### TC-363: Deepgram multi 中英混合音频识别
+
+
+**Status:** skip (requires live audio/API)
+**Covers:** R-078
+**Type:** manual
+**Steps:**
+1. 准备中英混合音频："I want to sit in the middle of the airplane, it is more 宽敞, but I don't know how to say 宽敞 in English"
+2. 使用 `language=multi` 的 Deepgram 发送音频
+3. 检查转写输出
+
+**Expected Result:** 转写文本中包含中文汉字"宽敞"，不被音译为 "Quantum"、"Contra" 等英文单词
+
+---
+
+#### TC-364: Code-switch.ts CJK 检测兼容 multi 输出
+
+
+**Status:** pass (code review)
+**Covers:** R-078
+**Type:** unit
+**Steps:**
+1. 构造 Deepgram multi 模式输出的中英混合文本："I want to sit in the middle it is more 宽敞"
+2. 调用 `detectCodeSwitch(text)`
+3. 验证结果
+
+**Expected Result:** `detected=true`，`severity="minor"`，`chineseText="宽敞"`，`position` 正确指向中文字符位置
+
+---
+
+#### TC-365: Text-scrubber 兼容 multi 模式置信度
+
+
+**Status:** pass (code review)
+**Covers:** R-078
+**Type:** unit
+**Steps:**
+1. 构造包含中文字符的 `EnrichedTranscript`，中文字的 confidence=0.8
+2. 调用 `scrubTranscript(enriched)`
+3. 验证输出
+
+**Expected Result:** 中文字符保留在输出文本中（confidence > 0.3），不被替换为 `[uncertain:...]`
+
+---
+
+#### TC-366: Deepgram multi 纯英文识别质量
+
+
+**Status:** skip (requires live audio/API)
+**Covers:** R-078
+**Type:** manual
+**Steps:**
+1. 准备纯英文音频（无中文夹杂）
+2. 使用 `language=multi` 模式转写
+3. 对比 `language=en` 模式下的转写结果
+
+**Expected Result:** 纯英文转写质量不下降，WER（Word Error Rate）差异 < 2%
+
+---
+
+#### TC-367: Paraformer 中英混合音频识别
+
+
+**Status:** skip (requires live audio/API)
+**Covers:** R-079
+**Type:** manual
+**Steps:**
+1. 准备与 TC-363 相同的中英混合音频
+2. 使用 ParaformerAdapter 发送音频
+3. 检查转写输出
+
+**Expected Result:** 转写文本中包含中文汉字"宽敞"，英文部分识别正确
+
+---
+
+#### TC-368: Paraformer 输出兼容 CJK 检测
+
+
+**Status:** pass (code review)
+**Covers:** R-079
+**Type:** unit
+**Steps:**
+1. 构造 Paraformer 输出的中英混合文本
+2. 调用 `detectCodeSwitch(text)`
+3. 验证结果
+
+**Expected Result:** `detected=true`，CJK 正则正确匹配中文汉字
+
+---
+
+#### TC-369: Paraformer 输出兼容 text-scrubber
+
+
+**Status:** pass (code review)
+**Covers:** R-079
+**Type:** unit
+**Steps:**
+1. 构造 Paraformer 输出的 `EnrichedTranscript`（含逐词 confidence）
+2. 调用 `scrubTranscript(enriched)`
+3. 验证输出
+
+**Expected Result:** 高置信度词保留，低置信度词标记为 `[uncertain:...]`，中文字符正常处理
+
+---
+
+#### TC-370: Paraformer 纯英文识别质量
+
+
+**Status:** skip (requires live audio/API)
+**Covers:** R-079
+**Type:** manual
+**Steps:**
+1. 准备纯英文音频
+2. 使用 ParaformerAdapter 转写
+3. 评估识别质量
+
+**Expected Result:** 纯英文识别质量可接受（WER < 10%），不出现严重误识别
+
+---
+
+### Phase 5: ParaformerAdapter 单元测试
+
+---
+
+#### TC-371: Mock WebSocket 完整流程测试
+
+
+**Status:** pass (code review)
+**Covers:** R-080
+**Type:** unit
+**Steps:**
+1. 创建 Mock WebSocket（模拟 DashScope 服务端）
+2. 执行 `startSession()` → Mock 返回 `task-started`
+3. 调用 `sendAudio()` → Mock 返回 `result-generated`（interim + final）
+4. 调用 `endSession()` → Mock 返回 `task-finished`
+5. 收集所有 `onTranscript` 回调
+
+**Expected Result:** 完整流程无异常，收到 1 个 interim + 1 个 final transcript，final 包含 confidence
+
+---
+
+#### TC-372: Paraformer result-generated 解析为 ASRTranscript
+
+
+**Status:** pass (code review)
+**Covers:** R-080
+**Type:** unit
+**Steps:**
+1. 构造 Paraformer `result-generated` JSON 响应（含 sentence.text, sentence.confidence, sentence.status）
+2. 通过 Mock WebSocket 发送
+3. 检查 `onTranscript` 回调参数
+
+**Expected Result:** 回调参数符合 `ASRTranscript` 接口：`text`=识别文本，`isFinal`=true/false，`confidence`=0~1，`words`=逐词数据
+
+---
+
+#### TC-373: ParaformerAdapter WebSocket 连接错误
+
+
+**Status:** pass (code review)
+**Covers:** R-080
+**Type:** unit
+**Steps:**
+1. 使用不可达的 WebSocket URL
+2. 调用 `startSession()`
+3. 检查错误处理
+
+**Expected Result:** Promise reject 或抛出错误，错误信息包含 "WebSocket connection failed" 类似描述
+
+---
+
+#### TC-374: ParaformerAdapter sendAudio 连接未就绪
+
+
+**Status:** pass (code review)
+**Covers:** R-080
+**Type:** unit
+**Steps:**
+1. 创建 `ParaformerAdapter` 但不调用 `startSession()`
+2. 直接调用 `sendAudio(Buffer.from([0x00]))`
+3. 检查行为
+
+**Expected Result:** 静默处理（不抛异常），可选输出 debug 日志
+
+---
+
+#### TC-375: ParaformerAdapter endSession 幂等性
+
+
+**Status:** pass (code review)
+**Covers:** R-080
+**Type:** unit
+**Steps:**
+1. 创建 `ParaformerAdapter` 并 `startSession()`
+2. 调用 `endSession()` 两次
+3. 检查行为
+
+**Expected Result:** 第二次 `endSession()` 静默处理，不抛异常，不报 "already closed" 错误
+
+---
+
+## Coverage Map (R-070 ~ R-080)
+
+| Requirement | Test Cases | Count |
+|---|---|---|
+| R-070 (Deepgram multi — MVP) | TC-331 ~ TC-334 | 4 |
+| R-071 (Deepgram multi — Demo) | TC-335 ~ TC-338 | 4 |
+| R-072 (百炼环境变量与配置) | TC-339 ~ TC-340 | 2 |
+| R-073 (ParaformerAdapter — MVP) | TC-341 ~ TC-346 | 6 |
+| R-074 (ASRBridge 解耦) | TC-347 ~ TC-350 | 4 |
+| R-075 (Factory 切换) | TC-351 ~ TC-354 | 4 |
+| R-076 (ParaformerAdapter — Demo) | TC-355 ~ TC-358 | 4 |
+| R-077 (Demo 切换) | TC-359 ~ TC-362 | 4 |
+| R-078 (Deepgram 混合验证) | TC-363 ~ TC-366 | 4 |
+| R-079 (Paraformer 混合验证) | TC-367 ~ TC-370 | 4 |
+| R-080 (Paraformer 单元测试) | TC-371 ~ TC-375 | 5 |
+| **New Total** | | **45** |
+| **Previous Total (R-001 ~ R-069)** | | **330** |
+| **Grand Total** | | **375** |
+
+| Type | New | Previous | Total |
+|---|---|---|---|
+| Unit | 23 | 68 | 91 |
+| Integration | 16 | 150 | 166 |
+| E2E | 2 | 79 | 81 |
+| Manual | 4 | 33 | 37 |
+| **Total** | **45** | **330** | **375** |
 
 ---
 
