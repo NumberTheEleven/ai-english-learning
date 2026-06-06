@@ -13,22 +13,20 @@ import { getConfig } from "./config";
 import type { BenchmarkResult, GoldenCase } from "./types";
 
 // Actual LangGraph node functions — wired up for real benchmark evaluation
-import { orchestratorNode } from "../src/lib/agents/nodes/orchestrator.node";
-import { conversationAgentNode } from "../src/lib/agents/nodes/conversation-agent.node";
-import { guardAgentNode } from "../src/lib/agents/nodes/guard-agent.node";
-import { sendResponseNode } from "../src/lib/agents/nodes/send-response.node";
-import { pronunciationEvaluatorNode } from "../src/lib/agents/nodes/pronunciation-evaluator.node";
-import { grammarEvaluatorNode } from "../src/lib/agents/nodes/grammar-evaluator.node";
-import { learnerProfilingNode } from "../src/lib/agents/nodes/learner-profiling.node";
+import { textEvaluatorNode } from "../../mvp/server/src/agents/nodes/text-evaluator.node";
+import { pronunciationEvaluatorNode } from "../../mvp/server/src/agents/nodes/pronunciation-evaluator.node";
+import { teachingEngineNode } from "../../mvp/server/src/agents/nodes/teaching-engine.node";
+import { safetyGuardNode } from "../../mvp/server/src/agents/nodes/safety-guard.node";
+import { conversationTutorNode } from "../../mvp/server/src/agents/nodes/conversation-tutor.node";
+import { promptAssemblyNode } from "../../mvp/server/src/agents/nodes/prompt-assembly.node";
 
 const NODE_FNS: Record<string, (input: Record<string, unknown>) => Promise<Record<string, unknown>>> = {
-  orchestrator: (input) => orchestratorNode(input as any),
-  conversation_agent: (input) => conversationAgentNode(input as any),
-  guard_agent: (input) => guardAgentNode(input as any),
-  send_response: (input) => sendResponseNode(input as any),
+  text_evaluator: (input) => textEvaluatorNode(input as any),
   pronunciation_evaluator: (input) => pronunciationEvaluatorNode(input as any),
-  grammar_evaluator: (input) => grammarEvaluatorNode(input as any),
-  learner_profiling: (input) => learnerProfilingNode(input as any),
+  teaching_engine: (input) => teachingEngineNode(input as any),
+  safety_guard: (input) => safetyGuardNode(input as any),
+  conversation_tutor: (input) => conversationTutorNode(input as any),
+  prompt_assembly: (input) => Promise.resolve(promptAssemblyNode(input as any)),
 };
 
 const USAGE = `
