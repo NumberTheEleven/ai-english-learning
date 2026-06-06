@@ -30,7 +30,9 @@ export class DeepSeekAdapter {
   }
 
   async generate(messages: LLMMessage[]): Promise<LLMResult> {
-    const response = await this.model.invoke(messages);
+    const response = await this.model.invoke(
+      messages.map((m) => ({ role: m.type, content: m.content }))
+    );
     return {
       content: extractContent(response.content),
       usage: {
@@ -47,7 +49,7 @@ export class DeepSeekAdapter {
     const schemaPrompt = `Respond ONLY with a valid JSON object. No markdown, no extra text.`;
 
     const augmented = messages.map((m) =>
-      m.type === "system" ? { ...m, content: `${m.content}\n\n${schemaPrompt}` } : m
+      m.type === "system" ? { role: "system", content: `${m.content}\n\n${schemaPrompt}` } : { role: m.type, content: m.content }
     );
 
     const response = await this.model.invoke(augmented);

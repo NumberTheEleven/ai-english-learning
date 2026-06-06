@@ -1,6 +1,6 @@
 import type { JudgeResult, EvaluationCriterion } from "../types";
-import type { LLMMessage } from "../../src/lib/adapters/types";
-import { DeepSeekAdapter } from "../../src/lib/adapters/deepseek.adapter";
+import type { LLMMessage } from "../../../mvp/server/src/adapters/types";
+import { LLMAdapter } from "../../../mvp/server/src/adapters/llm/llm-adapter";
 import { RUBRICS, buildJudgePrompt } from "./rubrics";
 import { getConfig } from "../config";
 
@@ -16,10 +16,7 @@ export async function judge(
   const config = getConfig();
   const startTime = performance.now();
 
-  const adapter = new DeepSeekAdapter({
-    temperature: 0.0, // deterministic scoring
-    maxTokens: 512,
-  });
+  const adapter = new LLMAdapter("text-evaluator");
 
   const rubric = RUBRICS[criterion.dimension];
   const threshold = criterion.min_score ?? rubric.threshold;
@@ -32,21 +29,24 @@ export async function judge(
   );
 
   const messages: LLMMessage[] = [
-    { type: "system", content: "You are a precise evaluation judge. Respond only with valid JSON." },
-    { type: "user", content: prompt },
+    { role: "system", content: "You are a precise evaluation judge. Respond only with valid JSON." },
+    { role: "user", content: prompt },
   ];
 
   let score = 0;
   let reasoning = "";
 
   try {
-    const result = await adapter.generate(messages);
+    const result = await adapter.generate(messages, {
+      temperature: 0.0,
+      maxTokens: 512,
+    });
     const parsed = parseJudgeResponse(result.content);
     score = parsed.score;
     reasoning = parsed.reasoning;
   } catch (err) {
     reasoning = `Judge LLM call failed: ${err instanceof Error ? err.message : String(err)}`;
-    score = 1; // fail-safe: if judge crashes, mark as failed
+    score = 1;
   }
 
   const elapsed = performance.now() - startTime;
@@ -80,7 +80,6 @@ export async function judgeAll(
 
 function parseJudgeResponse(content: string): { score: number; reasoning: string } {
   try {
-    // Try to extract JSON from the response
     const jsonMatch = content.match(/\{[\s\S]*\}/);
     const jsonStr = jsonMatch ? jsonMatch[0].trim() : content.trim();
     const parsed = JSON.parse(jsonStr);

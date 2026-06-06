@@ -1,7 +1,7 @@
-// Load .env.local before any module that reads env vars
+// Load .env before any module that reads env vars (env file lives in mvp/server/)
 import dotenv from "dotenv";
 import { resolve } from "node:path";
-dotenv.config({ path: resolve(__dirname, "..", ".env.local") });
+dotenv.config({ path: resolve(__dirname, "..", "..", "mvp", "server", ".env") });
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
@@ -120,7 +120,11 @@ async function cmdRun(params: Record<string, string>): Promise<void> {
       if (!fn) {
         throw new Error(`Unknown node: ${node}. Available: ${Object.keys(NODE_FNS).join(", ")}`);
       }
-      return fn(input);
+      // Map golden case input_snapshot → MainLineState shape that nodes expect
+      const state = toMainLineState(input);
+      const output = await fn(state);
+      // Flatten back to { errors: [...] } shape for judge comparison
+      return flattenNodeOutput(node, output);
     },
     executeTurn: async (turnCase) => {
       // Default: return a placeholder response
@@ -262,7 +266,52 @@ async function cmdSynthesize(params: Record<string, string>): Promise<void> {
   console.log(`   ✅ Generated ${cases.length} cases → benchmarks/cases/${level}/${name}.jsonl`);
 }
 
-// ─── Helpers ─────────────────────────────────────────────────────────────
+// ─── Input/Output Mapping ───────────────────────────────────────────────
+
+/**
+ * Map a golden case input_snapshot to the MainLineState shape that
+ * mvp/server nodes expect (sessionMeta, transcriptText, etc.).
+ */
+function toMainLineState(input: Record<string, unknown>): Record<string, unknown> {
+  return {
+    transcriptText: input.transcriptText ?? "",
+    enrichedTranscript: input.enrichedTranscript ?? null,
+    isFinal: input.isFinal ?? true,
+    roundIndex: input.roundIndex ?? 0,
+    sessionMeta: {
+      sessionId: input.sessionId ?? 0,
+      userId: input.userId ?? 1,
+      scenarioId: input.scenarioId ?? "daily-english",
+      scenarioName: input.scenarioName ?? "Daily English",
+      aiRole: input.aiRole ?? "Friendly English tutor",
+      cefrLevel: input.cefrLevel ?? "B1",
+      sessionPhase: input.sessionPhase ?? "core",
+      startedAt: Date.now(),
+    },
+    agenda: input.agenda ?? null,
+    conversationHistory: input.conversationHistory ?? [],
+    textEvaluation: input.textEvaluation ?? null,
+    pronunciationEvaluation: input.pronunciationEvaluation ?? null,
+  };
+}
+
+/**
+ * Flatten node StateUpdate output into a judge-friendly shape.
+ * The judge LLM receives JSON.stringify(flatOutput) for scoring.
+ */
+function flattenNodeOutput(node: string, output: Record<string, unknown>): Record<string, unknown> {
+  if (node === "text_evaluator" || node === "pronunciation_evaluator") {
+    const result = (output as any).textEvaluation || (output as any).pronunciationEvaluation || output;
+    return result;
+  }
+  if (node === "teaching_engine") {
+    const { strategy, reasoning, teachingInstructions, ...rest } = output as any;
+    return { strategy, reasoning, teachingInstructions, ...rest };
+  }
+  return output;
+}
+
+// ─── CLI Helpers ─────────────────────────────────────────────────────────
 
 function parseArgs(args: string[]): Record<string, string> {
   const params: Record<string, string> = {};
