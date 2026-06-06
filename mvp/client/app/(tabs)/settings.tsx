@@ -4,11 +4,9 @@ import { router } from "expo-router";
 import { useTheme } from "../../src/contexts/ThemeContext";
 import { useAuth } from "../../src/contexts/AuthContext";
 
-const CEFR_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
-
 export default function SettingsPage() {
   const { theme, isDark, toggleTheme } = useTheme();
-  const { nickname, cefrLevel, setCefrLevel, login, logout } = useAuth();
+  const { nickname, abilityScore, login, logout, clearAbilityScore } = useAuth();
   const [editName, setEditName] = useState(nickname || "");
 
   const handleSaveName = async () => {
@@ -27,6 +25,31 @@ export default function SettingsPage() {
         onPress: async () => {
           await logout();
           router.replace("/login");
+        },
+      },
+    ]);
+  };
+
+  const handleReTest = () => {
+    Alert.alert("重新评定能力", "将清除当前能力值并重新测试，确定继续？", [
+      { text: "取消", style: "cancel" },
+      {
+        text: "确定",
+        onPress: async () => {
+          await clearAbilityScore();
+          router.replace("/placement");
+        },
+      },
+    ]);
+  };
+
+  const handleChallenge = () => {
+    Alert.alert("挑战更高难度", "将从当前级别之上开始测试，失败不降低原能力值。", [
+      { text: "取消", style: "cancel" },
+      {
+        text: "开始挑战",
+        onPress: () => {
+          router.replace("/placement");
         },
       },
     ]);
@@ -84,16 +107,56 @@ export default function SettingsPage() {
       fontWeight: "600",
       color: "#FFFFFF",
     },
-    cefrRow: { flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.sm },
-    cefrOption: {
-      paddingHorizontal: theme.spacing.lg,
-      paddingVertical: theme.spacing.sm,
-      borderRadius: theme.borderRadius.full,
-      borderWidth: 1,
+    abilityCard: {
+      backgroundColor: theme.colors.primaryLight,
+      borderRadius: theme.borderRadius.lg,
+      padding: theme.spacing.lg,
+      alignItems: "center",
+      marginBottom: theme.spacing.lg,
     },
-    cefrText: {
-      fontSize: theme.typography.body.fontSize,
+    abilityScore: {
+      fontSize: 36,
+      fontWeight: "700",
+      color: theme.colors.primary,
+    },
+    abilityLabel: {
+      fontSize: theme.typography.small.fontSize,
+      color: theme.colors.primary,
+      marginTop: 2,
+    },
+    abilityMeta: {
+      flexDirection: "row",
+      gap: theme.spacing.xl,
+      marginTop: theme.spacing.sm,
+    },
+    abilityMetaText: {
+      fontSize: theme.typography.small.fontSize,
+      color: theme.colors.textSecondary,
+    },
+    actionBtn: {
+      height: 44,
+      borderRadius: theme.borderRadius.md,
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: theme.spacing.sm,
+    },
+    actionBtnPrimary: {
+      backgroundColor: theme.colors.primary,
+    },
+    actionBtnOutline: {
+      backgroundColor: "transparent",
+      borderWidth: 1,
+      borderColor: theme.colors.primary,
+    },
+    actionTextPrimary: {
+      fontSize: theme.typography.caption.fontSize,
       fontWeight: "600",
+      color: "#FFFFFF",
+    },
+    actionTextOutline: {
+      fontSize: theme.typography.caption.fontSize,
+      fontWeight: "600",
+      color: theme.colors.primary,
     },
     row: {
       flexDirection: "row",
@@ -164,29 +227,31 @@ export default function SettingsPage() {
         </View>
 
         <View style={s.section}>
-          <Text style={s.sectionTitle}>CEFR 级别</Text>
-          <View style={s.cefrRow}>
-            {CEFR_LEVELS.map((level) => {
-              const active = level === cefrLevel;
-              return (
-                <Pressable
-                  key={level}
-                  onPress={() => setCefrLevel(level)}
-                  style={[
-                    s.cefrOption,
-                    {
-                      borderColor: active ? theme.colors.primary : theme.colors.border,
-                      backgroundColor: active ? theme.colors.primaryLight : "transparent",
-                    },
-                  ]}
-                >
-                  <Text style={[s.cefrText, { color: active ? theme.colors.primary : theme.colors.textSecondary }]}>
-                    {level}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <Text style={s.sectionTitle}>能力评级</Text>
+          {abilityScore && abilityScore.overall > 0 ? (
+            <>
+              <View style={s.abilityCard}>
+                <Text style={s.abilityScore}>{abilityScore.overall}</Text>
+                <Text style={s.abilityLabel}>综合能力值 · ≈ {abilityScore.cefrLevel}</Text>
+                <View style={s.abilityMeta}>
+                  <Text style={s.abilityMetaText}>语法 {abilityScore.grammar}</Text>
+                  <Text style={s.abilityMetaText}>词汇 {abilityScore.vocabulary}</Text>
+                  <Text style={s.abilityMetaText}>发音 {abilityScore.pronunciation}</Text>
+                  <Text style={s.abilityMetaText}>流利度 {abilityScore.fluency}</Text>
+                </View>
+              </View>
+              <Pressable style={[s.actionBtn, s.actionBtnOutline]} onPress={handleChallenge}>
+                <Text style={s.actionTextOutline}>挑战更高难度</Text>
+              </Pressable>
+              <Pressable style={[s.actionBtn, s.actionBtnPrimary]} onPress={handleReTest}>
+                <Text style={s.actionTextPrimary}>重新评定能力</Text>
+              </Pressable>
+            </>
+          ) : (
+            <Pressable style={[s.actionBtn, s.actionBtnPrimary]} onPress={() => router.replace("/placement")}>
+              <Text style={s.actionTextPrimary}>开始能力测评</Text>
+            </Pressable>
+          )}
         </View>
 
         <View style={s.section}>

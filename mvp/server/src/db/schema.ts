@@ -61,6 +61,17 @@ export const learnerProfiles = pgTable("learner_profiles", {
     pronunciation: 0,
     fluency: 0,
   }),
+  abilityScore: jsonb("ability_score").default({
+    overall: 0,
+    grammar: 0,
+    vocabulary: 0,
+    pronunciation: 0,
+    fluency: 0,
+    cefrLevel: "B1",
+    confidence: 0,
+    assessedAt: null,
+    rounds: 0,
+  }),
   vocabMastery: jsonb("vocab_mastery").default({}), // { word: { status, firstSeen, lastReviewed, errorCount } }
   grammarWeakness: jsonb("grammar_weakness").default({}), // { grammar_point: { errorRate, lastSessionCount, trend } }
   pronunciationWeakness: jsonb("pronunciation_weakness").default({}), // { phoneme: { errorRate, alternativeSpoken, lastAssessed } }

@@ -8,11 +8,9 @@ import { ScenarioCard } from "../../src/components/ScenarioCard";
 import { httpService } from "../../src/services/http.service";
 import type { ScenarioInfo } from "../../src/types/api";
 
-const CEFR_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"];
-
 export default function HomePage() {
   const { theme } = useTheme();
-  const { nickname, cefrLevel, setCefrLevel } = useAuth();
+  const { nickname, abilityScore } = useAuth();
   const { scenarios, loading, error } = useScenarios();
   const [startingCode, setStartingCode] = useState<string | null>(null);
 
@@ -28,13 +26,16 @@ export default function HomePage() {
           scenarioCode: scenario.code,
           scenarioName: scenario.name,
           openingLine: session.openingLine,
-          cefrLevel: cefrLevel,
+          cefrLevel: abilityScore?.cefrLevel || "B1",
         },
       });
     } catch {
       setStartingCode(null);
     }
   };
+
+  const scoreDisplay = abilityScore?.overall ? `${abilityScore.overall}分` : null;
+  const cefrDisplay = abilityScore?.cefrLevel || null;
 
   const s = StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
@@ -62,33 +63,12 @@ export default function HomePage() {
       color: theme.colors.primary,
       fontWeight: "600",
     },
-    cefrRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: theme.spacing.sm,
-      paddingHorizontal: theme.spacing.xl,
-      marginTop: theme.spacing.md,
-      marginBottom: theme.spacing.lg,
-    },
-    cefrLabel: {
-      fontSize: theme.typography.caption.fontSize,
-      color: theme.colors.textSecondary,
-    },
-    cefrOption: {
-      paddingHorizontal: theme.spacing.md,
-      paddingVertical: theme.spacing.sm,
-      borderRadius: theme.borderRadius.full,
-      borderWidth: 1,
-    },
-    cefrText: {
-      fontSize: theme.typography.small.fontSize,
-      fontWeight: "600",
-    },
     sectionTitle: {
       fontSize: theme.typography.heading2.fontSize,
       fontWeight: "600",
       color: theme.colors.text,
       paddingHorizontal: theme.spacing.xl,
+      marginTop: theme.spacing.xl,
       marginBottom: theme.spacing.lg,
     },
     grid: {
@@ -121,33 +101,11 @@ export default function HomePage() {
         <Text style={s.greeting}>
           你好，<Text style={s.userName}>{nickname || "同学"}</Text>
         </Text>
-        <View style={s.userBadge}>
-          <Text style={s.userBadgeText}>{cefrLevel}</Text>
-        </View>
-      </View>
-
-      <View style={s.cefrRow}>
-        <Text style={s.cefrLabel}>CEFR 级别:</Text>
-        {CEFR_LEVELS.map((level) => {
-          const active = level === cefrLevel;
-          return (
-            <Pressable
-              key={level}
-              onPress={() => setCefrLevel(level)}
-              style={[
-                s.cefrOption,
-                {
-                  borderColor: active ? theme.colors.primary : theme.colors.border,
-                  backgroundColor: active ? theme.colors.primaryLight : "transparent",
-                },
-              ]}
-            >
-              <Text style={[s.cefrText, { color: active ? theme.colors.primary : theme.colors.textSecondary }]}>
-                {level}
-              </Text>
-            </Pressable>
-          );
-        })}
+        {scoreDisplay && (
+          <View style={s.userBadge}>
+            <Text style={s.userBadgeText}>{cefrDisplay} · {scoreDisplay}</Text>
+          </View>
+        )}
       </View>
 
       <Text style={s.sectionTitle}>选择学习场景</Text>
