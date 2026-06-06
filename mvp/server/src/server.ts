@@ -517,6 +517,19 @@ server.on("upgrade", (request, socket, head) => {
   const url = new URL(request.url || "/", `http://localhost:${port}`);
   if (url.pathname !== "/asr-relay") return;
 
+  // Validate origin to prevent cross-origin WebSocket hijacking
+  const origin = request.headers.origin;
+  const allowedOrigins = [
+    `http://localhost:${port}`,
+    `http://127.0.0.1:${port}`,
+    process.env.CLIENT_ORIGIN,
+  ].filter(Boolean) as string[];
+  if (origin && !allowedOrigins.some((allowed) => origin.startsWith(allowed))) {
+    console.warn(`[asr-relay] Rejected connection from origin: ${origin}`);
+    socket.destroy();
+    return;
+  }
+
   const apiKey = process.env.DASHSCOPE_API_KEY;
   if (!apiKey) {
     socket.destroy();

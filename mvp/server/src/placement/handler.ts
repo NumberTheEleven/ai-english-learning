@@ -1,3 +1,4 @@
+import { randomInt } from "crypto";
 import type { RoundScore } from "../lib/termination.js";
 import { computeConfidence, shouldTerminate, computeFinalScore } from "../lib/termination.js";
 import { startDifficulty, nextDifficulty } from "../lib/adaptive.js";
@@ -23,7 +24,13 @@ interface PlacementSession {
 
 const placementSessions = new Map<number, PlacementSession>();
 
-let nextSessionId = 100000;
+function generateSessionId(): number {
+  for (let i = 0; i < 100; i++) {
+    const id = randomInt(100000, 999999);
+    if (!placementSessions.has(id)) return id;
+  }
+  throw new Error("Failed to generate unique placement session ID");
+}
 
 export interface StartResponse {
   sessionId: number;
@@ -48,7 +55,7 @@ export interface AnswerResponse {
 }
 
 export function handlePlacementStart(): StartResponse {
-  const sessionId = nextSessionId++;
+  const sessionId = generateSessionId();
   const difficulty = startDifficulty();
 
   placementSessions.set(sessionId, {
