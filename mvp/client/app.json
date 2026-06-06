@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "AI English Tutor",
+    "slug": "ai-english-tutor",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "ai-english",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "platforms": ["web", "ios", "android"],
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/favicon.png"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "plugins": ["expo-router"]
+  }
+}
