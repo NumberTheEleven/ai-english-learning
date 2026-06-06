@@ -47,7 +47,7 @@ const NODE_ROBUSTNESS_FOCUS: Record<string, string> = {
   guard_agent: "The guard agent classifies responses. Test that unusual inputs don't cause false positives or false negatives in guard classification.",
   send_response: "The send_response node packages output. Test that empty or malformed aiResponseText is handled gracefully.",
   pronunciation_evaluator: "The pronunciation evaluator handles scores. Test with missing scores, extreme score values (0, 100), and empty transcripts.",
-  grammar_evaluator: "The grammar evaluator detects errors. Test with noise-corrupted text, non-native patterns, and edge cases — it should not crash or hallucinate errors.",
+  text_evaluator: "The text evaluator detects errors with CEFR-level awareness. Test with noise-corrupted text, non-native patterns, and edge cases — it should adapt detection to CEFR level and not crash or hallucinate errors.",
   learner_profiling: "The profiling node analyzes conversation history. Test with very short histories (< 3 turns), histories with noise, and histories with mixed-language content.",
 };
 

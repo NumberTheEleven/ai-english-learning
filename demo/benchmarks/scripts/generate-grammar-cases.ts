@@ -1,5 +1,5 @@
 /**
- * Generate 50 grammar_evaluator golden cases:
+ * Generate 50 text_evaluator golden cases:
  *   - 6 batches × 5 cases = 30 (single error type, different CEFR levels)
  *   - 5 mixed-error cases (manual)
  *   - 5 clean-input cases (manual)
@@ -7,7 +7,7 @@
  */
 import dotenv from "dotenv";
 import { resolve } from "node:path";
-dotenv.config({ path: resolve(__dirname, "../..", ".env.local") });
+dotenv.config({ path: resolve(__dirname, "..", "..", "..", "mvp", "server", ".env") });
 
 import { synthesize } from "../synthesize/synthesize-engine";
 import { writeFileSync, mkdirSync, existsSync } from "node:fs";
@@ -154,7 +154,7 @@ function makeCase(
   return {
     case_id: id,
     version: "1.0.0",
-    node: "grammar_evaluator",
+    node: "text_evaluator",
     input_snapshot: {
       transcriptText: transcript,
       sessionId: `bench-${id}`,
@@ -185,7 +185,7 @@ async function main() {
     const cases = await synthesize({
       level: "node",
       templateParams: {
-        node: "grammar_evaluator",
+        node: "text_evaluator",
         cefr: batch.cefr,
         errorType: batch.errorType,
       },
@@ -218,7 +218,7 @@ async function main() {
   const casesDir = resolve(__dirname, "..", "cases", "node");
   if (!existsSync(casesDir)) mkdirSync(casesDir, { recursive: true });
 
-  const filePath = join(casesDir, "grammar_evaluator.jsonl");
+  const filePath = join(casesDir, "text_evaluator.jsonl");
   const lines = unique.map((c) => JSON.stringify(c)).join("\n") + "\n";
   writeFileSync(filePath, lines, "utf-8");
 

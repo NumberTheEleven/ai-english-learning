@@ -7,7 +7,7 @@ function makeCase(baseId, cefr, transcript, errors, criteria) {
   return {
     case_id: `${baseId}-${cefr}`,
     version: "1.0.0",
-    node: "grammar_evaluator",
+    node: "text_evaluator",
     input_snapshot: { transcriptText: transcript, sessionId: `bench-${baseId}-${cefr}`, cefrLevel: cefr },
     expected_output: errors,
     criteria: criteria.map(c => ({ dimension: c.dimension, description: c.description, min_score: c.min_score })),
@@ -90,7 +90,7 @@ sentences.forEach(s => {
 });
 
 // Append to file
-const filePath = path.join(__dirname, '..', 'cases', 'node', 'grammar_evaluator.jsonl');
+const filePath = path.join(__dirname, '..', 'cases', 'node', 'text_evaluator.jsonl');
 const existing = fs.readFileSync(filePath, 'utf8').trim();
 const output = existing + '\n' + newCases.map(c => JSON.stringify(c)).join('\n') + '\n';
 fs.writeFileSync(filePath, output, 'utf8');

@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const filePath = path.join(__dirname, '..', 'cases', 'node', 'grammar_evaluator.jsonl');
+const filePath = path.join(__dirname, '..', 'cases', 'node', 'text_evaluator.jsonl');
 const lines = fs.readFileSync(filePath, 'utf8').trim().split('\n');
 const cases = lines.map(JSON.parse);
 

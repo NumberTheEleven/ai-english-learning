@@ -43,12 +43,13 @@ const NODE_LOGIC: Record<string, string> = {
     "Otherwise passes through existing scores (stub when no Azure assessment yet).",
   ].join("\n"),
 
-  grammar_evaluator: [
-    "Receives: transcriptText, sessionId, cefrLevel (default B1).",
-    "If transcriptText is empty, returns empty grammarErrors array.",
-    "Calls DeepSeek (temperature 0.2) to detect grammar errors.",
-    "Each error: { errorType, originalText, correctedText, explanationCn }.",
-    "Caps results at 5 errors. errorType defaults to 'other' if missing.",
+  text_evaluator: [
+    "Receives: { transcriptText, sessionMeta: { cefrLevel, sessionId } }.",
+    "If transcriptText is empty, returns empty textEvaluation.errors array.",
+    "Calls DeepSeek (temperature 0.1) with CEFR-level-appropriate error detection.",
+    "Adapts detection: A1-A2 focus on communication-blocking errors, B1-B2 on structural/recurring, C1-C2 on register/style.",
+    "Each error: { type, original, correction, explanation_zh }.",
+    "A1-B1: up to 2 errors; B2+: up to 1 error. error types: grammar, word_choice, unnatural_expression, collocation.",
   ].join("\n"),
 
   learner_profiling: [
@@ -67,6 +68,7 @@ const CEFR_DESCRIPTIONS: Record<string, string> = {
   B1: "Intermediate — connected text on familiar topics, multiple tenses, some complex structures (600-1200 words).",
   B2: "Upper-Intermediate — fluent interaction, abstract topics, varied clause structures (1200-2500 words).",
   C1: "Advanced — sophisticated language, implicit meaning, academic/professional register (2500+ words).",
+  C2: "Proficient — near-native mastery, nuanced expression, idiomatic precision, rhetorical sophistication.",
 };
 
 export function buildNodeLevelPrompt(params: {
@@ -99,7 +101,7 @@ export function buildNodeLevelPrompt(params: {
     `Generate exactly ${count} test case(s) as a valid JSON array.`,
     "Each element must conform to this NodeCase schema:",
     "{",
-    '  "case_id": string,         // unique ID in format: node-{node}-{cefr}-{index} (e.g. "node-grammar_evaluator-B1-0")',
+    '  "case_id": string,         // unique ID in format: node-{node}-{cefr}-{index} (e.g. "node-text_evaluator-B1-0")',
     '  "version": "1.0.0",',
     `  "node": "${node}",`,
     '  "input_snapshot": {},      // realistic input matching the node\'s expected interface',
