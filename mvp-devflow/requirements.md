@@ -374,4 +374,149 @@ R-040 (trace面板) depends on R-041
 
 ---
 
+## REQ-3: 连续能力值系统 + 自适应水平测试
+
+> Generated: 2026-06-06
+> Source: /devflow:clarify → /devflow:breakdown
+> Scope: mvp/server + mvp/client
+
+### R-093: 移除手动 CEFR 选择器
+
+**Priority:** P0
+**Status:** pending
+**Description:** 从首页移除 CEFR 等级手动选择 UI（A1-C2 六个按钮），用户能力等级由后端 learner_profiles 决定。
+**Depends On:** none
+**Acceptance Criteria:**
+- [ ] 首页不再显示 CEFR 选择器行
+- [ ] 用户能力等级由后端 learner_profiles 决定，非手动选择
+
+### R-094: 新用户首次路由判断
+
+**Priority:** P0
+**Status:** pending
+**Description:** 已登录用户检查是否有能力值记录，无则跳转水平测试页，有则跳转首页场景列表。
+**Depends On:** R-093
+**Acceptance Criteria:**
+- [ ] 首次登录（无能力值）→ 进入水平测试会话
+- [ ] 已有能力值 → 进入首页场景列表
+- [ ] 测试完成后回写能力值，下次直接进首页
+
+### R-095: 自适应水平测试会话引擎
+
+**Priority:** P0
+**Status:** pending
+**Description:** 起始难度 B1(300分)，根据用户每轮表现动态调整后续提问难度，类似 DET 自适应机制，覆盖 A1~C1 难度区间。
+**Depends On:** R-094
+**Acceptance Criteria:**
+- [ ] 起始难度 B1 水平（约 300 分）
+- [ ] 用户表现好 → 下一轮提高难度
+- [ ] 用户表现差 → 下一轮降低难度
+- [ ] 覆盖 A1~C1 难度区间
+
+### R-096: 连续能力值数据模型
+
+**Priority:** P0
+**Status:** pending
+**Description:** 0-1000 整数能力值，4 个维度子分数（各 0-1000），CEFR 锚定映射。能力值由 4 维度加权计算。
+**Depends On:** none
+**Acceptance Criteria:**
+- [ ] overallScore: 0-1000
+- [ ] grammarScore / vocabularyScore / pronunciationScore / fluencyScore: 各 0-1000
+- [ ] CEFR 映射：A1=100, A2=200, B1=300, B2=400, C1=500, C2=600
+
+### R-097: 4 维度加权评估算法
+
+**Priority:** P0
+**Status:** pending
+**Description:** 每轮对话后评估 4 个维度，加权计算综合分。权重：语法(30%)、词汇(25%)、发音(25%)、流利度(20%)。
+**Depends On:** R-096
+**Acceptance Criteria:**
+- [ ] 语法维度：基于文本评估器检测的语法错误数/严重度
+- [ ] 词汇维度：词汇多样性、搭配准确度
+- [ ] 发音维度：基于发音评估器（Azure）的音素准确度
+- [ ] 流利度维度：语速、停顿频率/时长（从音频信号计算）
+- [ ] 综合分 = Σ(子分 × 权重)
+
+### R-098: 自适应终止条件
+
+**Priority:** P0
+**Status:** pending
+**Description:** 评分置信度达标（标准差 < 阈值）或达到最大轮数（20 轮）时终止测试，最少 5 轮避免过早收敛。
+**Depends On:** R-097
+**Acceptance Criteria:**
+- [ ] 最近 N 轮评分标准差 < 阈值 → 置信度达标，终止
+- [ ] 最多 20 轮，到达上限强制终止
+- [ ] 最少 5 轮，避免过早收敛
+
+### R-099: 测试结果展示页
+
+**Priority:** P0
+**Status:** pending
+**Description:** 测试结束后展示综合能力值 + 4 维子分条状图 + CEFR 参考等级，提供"开始学习"按钮跳转首页。
+**Depends On:** R-098
+**Acceptance Criteria:**
+- [ ] 综合能力值大字展示（如 "425 分"）
+- [ ] 4 维分项条状图（各维度 0-1000）
+- [ ] CEFR 参考等级（如 "≈ B2"）
+- [ ] "开始学习" 按钮跳转首页
+
+### R-100: 能力值持久化存储
+
+**Priority:** P0
+**Status:** pending
+**Description:** 能力值写入后端 learner_profiles 表 + 前端 AsyncStorage 缓存，下次登录自动恢复。
+**Depends On:** R-096, R-099
+**Acceptance Criteria:**
+- [ ] 测试结束后 POST 能力值到后端
+- [ ] 前端 AsyncStorage 缓存能力值 + 子分
+- [ ] 后端 learner_profiles JSONB 存储完整评分记录
+
+### R-101: 重新测评入口
+
+**Priority:** P1
+**Status:** pending
+**Description:** 设置页提供"重新测评"按钮，用户可主动重做水平测试，原能力值被覆盖。
+**Depends On:** R-099, R-100
+**Acceptance Criteria:**
+- [ ] 入口按钮（如"重新评定能力"）
+- [ ] 确认弹窗（"将清除当前能力值并重新测试"）
+- [ ] 点击后进入水平测试流程，原能力值被覆盖
+
+### R-102: 挑战更高难度
+
+**Priority:** P1
+**Status:** pending
+**Description:** 用户可选择"挑战模式"，从当前能力值 +1 级开始测试，成功则上调，失败则保持原值。
+**Depends On:** R-099, R-100
+**Acceptance Criteria:**
+- [ ] 入口按钮（如"挑战更高难度"）
+- [ ] 挑战模式从一个高于当前能力的难度开始
+- [ ] 挑战成功 → 能力值上调至新评估值
+- [ ] 挑战失败 → 能力值保持原值不变
+
+### R-103: CEFR 锚定映射工具
+
+**Priority:** P0
+**Status:** pending
+**Description:** 纯工具函数，score → CEFR level 双向映射。
+**Depends On:** R-096
+**Acceptance Criteria:**
+- [ ] scoreToCefr(425) → "B2"
+- [ ] cefrToScoreRange("B2") → { min: 400, max: 499 }
+- [ ] 边界处理：0-99 映射 A0（入门级）
+
+### R-104: 自适应测试会话前端页面
+
+**Priority:** P0
+**Status:** pending
+**Description:** 水平测试的专用对话 UI，复用 chat 页组件但无场景选择、无手动结束，测试结束后自动跳转结果页。
+**Depends On:** R-094, R-095
+**Acceptance Criteria:**
+- [ ] 测试引导提示（"让我们了解你的英语水平"）
+- [ ] 复用 ChatBubble / MicButton / ConnectionStatus 组件
+- [ ] 进度指示器（如 "第 8/20 轮"）
+- [ ] 测试结束后自动跳转结果展示页
+
+---
+
 *Tracked by DevFlow. Do not edit manually.*
