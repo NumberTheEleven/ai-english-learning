@@ -2355,7 +2355,7 @@
 
 ## TC-396: WAV Blob 生成函数验证
 
-**Status:** pending
+**Status:** done
 **Covers:** R-152 (用户音频留存)
 **Type:** unit
 **Steps:**
@@ -2374,7 +2374,7 @@
 
 ## TC-397: Blob URL 旧录音清理
 
-**Status:** pending
+**Status:** done
 **Covers:** R-152 (用户音频留存)
 **Type:** manual
 **Steps:**
@@ -2392,7 +2392,7 @@
 
 ## TC-398: 用户消息波形条渲染
 
-**Status:** pending
+**Status:** done
 **Covers:** R-153 (用户消息波形条 + 回放)
 **Type:** manual
 **Steps:**
@@ -2411,7 +2411,7 @@
 
 ## TC-399: 波形条点击回放录音
 
-**Status:** pending
+**Status:** done
 **Covers:** R-153 (用户消息波形条 + 回放)
 **Type:** manual
 **Steps:**
@@ -2429,7 +2429,7 @@
 
 ## TC-400: 纯文本输入无波形条
 
-**Status:** pending
+**Status:** done
 **Covers:** R-153 (用户消息波形条 + 回放)
 **Type:** manual
 **Steps:**
@@ -2445,7 +2445,7 @@
 
 ## TC-401: 原文默认可见
 
-**Status:** pending
+**Status:** done
 **Covers:** R-154 (用户消息原文展示)
 **Type:** manual
 **Steps:**
@@ -2462,7 +2462,7 @@
 
 ## TC-402: 原文不可直接编辑
 
-**Status:** pending
+**Status:** done
 **Covers:** R-154 (用户消息原文展示)
 **Type:** manual
 **Steps:**
@@ -2478,7 +2478,7 @@
 
 ## TC-403: 翻译按钮功能
 
-**Status:** pending
+**Status:** done
 **Covers:** R-155 (用户消息翻译按钮)
 **Type:** manual
 **Steps:**
@@ -2496,7 +2496,7 @@
 
 ## TC-404: 翻译结果缓存
 
-**Status:** pending
+**Status:** done
 **Covers:** R-155 (用户消息翻译按钮)
 **Type:** manual
 **Steps:**
@@ -2513,7 +2513,7 @@
 
 ## TC-405: 修正编辑行展开
 
-**Status:** pending
+**Status:** done
 **Covers:** R-156 (用户消息修正文本行)
 **Type:** manual
 **Steps:**
@@ -2530,7 +2530,7 @@
 
 ## TC-406: 修正编辑行取消
 
-**Status:** pending
+**Status:** done
 **Covers:** R-156 (用户消息修正文本行)
 **Type:** manual
 **Steps:**
@@ -2548,7 +2548,7 @@
 
 ## TC-407: 修正文本 ≠ 原文时展示修正行
 
-**Status:** pending
+**Status:** done
 **Covers:** R-156 (用户消息修正文本行)
 **Type:** manual
 **Steps:**
@@ -2566,7 +2566,7 @@
 
 ## TC-408: 修正文本 = 原文时不展示修正行
 
-**Status:** pending
+**Status:** done
 **Covers:** R-156 (用户消息修正文本行)
 **Type:** manual
 **Steps:**
@@ -2582,7 +2582,7 @@
 
 ## TC-409: 修正文本清空后不展示修正行
 
-**Status:** pending
+**Status:** done
 **Covers:** R-156 (用户消息修正文本行)
 **Type:** manual
 **Steps:**
@@ -2599,7 +2599,7 @@
 
 ## TC-410: TTS 播放修正文本
 
-**Status:** pending
+**Status:** done
 **Covers:** R-157 (修正文本 TTS 播放)
 **Type:** manual
 **Steps:**
@@ -2616,7 +2616,7 @@
 
 ## TC-411: TTS 无修正时播放原文
 
-**Status:** pending
+**Status:** done
 **Covers:** R-157 (修正文本 TTS 播放)
 **Type:** manual
 **Steps:**
@@ -2632,7 +2632,7 @@
 
 ## TC-412: 端到端完整流程：录音 → 修正 → 学习
 
-**Status:** pending
+**Status:** done
 **Covers:** R-152, R-153, R-154, R-156, R-157 (全链路)
 **Type:** manual
 **Steps:**
@@ -2660,7 +2660,7 @@
 
 ## TC-413: 用户消息原文样式适配深色气泡
 
-**Status:** pending
+**Status:** done
 **Covers:** R-154 (原文展示), R-156 (修正文本行)
 **Type:** manual
 **Steps:**

@@ -2209,82 +2209,82 @@ R-151 (端到端验证) ← depends on ALL
 ## R-152: 用户音频留存 (Blob URL)
 
 **Priority:** P0
-**Status:** pending
+**Status:** done
 **Description:** 录音结束后将音频数据保留为浏览器本地 blob URL（WAV 格式），页面刷新后清除，不上传服务端
 **Depends On:** none
 **Acceptance Criteria:**
-- [ ] 录音结束后生成 blob URL（WAV 格式）
-- [ ] blob URL 存储在消息对象中，页面内可复用
-- [ ] 页面刷新后 blob URL 自动释放
-- [ ] 不向服务端上传音频数据
+- [x] 录音结束后生成 blob URL（WAV 格式）
+- [x] blob URL 存储在消息对象中，页面内可复用
+- [x] 页面刷新后 blob URL 自动释放
+- [x] 不向服务端上传音频数据
 
 ---
 
 ## R-153: 用户消息波形条 + 回放
 
 **Priority:** P0
-**Status:** pending
+**Status:** done
 **Description:** 用户消息气泡旁展示音频波形动画条（与 AI 消息 `.msg-wavebar` 风格一致），点击可回放用户录音
 **Depends On:** R-152
 **Acceptance Criteria:**
-- [ ] 用户有音频输入时，消息旁显示波形条
-- [ ] 波形条样式与 AI 消息一致（7 根竖线 + `wf-breathe` 动画）
-- [ ] 点击波形条使用 `<audio>` 或 AudioContext 播放 blob URL
-- [ ] 播放时有视觉反馈（动画状态变化）
-- [ ] 纯文本输入（无音频）时不显示波形条
+- [x] 用户有音频输入时，消息旁显示波形条
+- [x] 波形条样式与 AI 消息一致（7 根竖线 + `wf-breathe` 动画）
+- [x] 点击波形条使用 `<audio>` 或 AudioContext 播放 blob URL
+- [x] 播放时有视觉反馈（动画状态变化）
+- [x] 纯文本输入（无音频）时不显示波形条
 
 ---
 
 ## R-154: 用户消息原文展示
 
 **Priority:** P0
-**Status:** pending
+**Status:** done
 **Description:** ASR 转写原文默认展示在用户消息气泡中，作为只读参考
 **Depends On:** none
 **Acceptance Criteria:**
-- [ ] 转写原文直接可见，无需切换
-- [ ] 原文为只读展示，不可直接编辑
+- [x] 转写原文直接可见，无需切换
+- [x] 原文为只读展示，不可直接编辑
 
 ---
 
 ## R-155: 用户消息翻译按钮
 
 **Priority:** P1
-**Status:** pending
+**Status:** done
 **Description:** 用户消息支持翻译按钮，复用现有 `/test/translate` 接口，与 AI 消息翻译能力对齐
 **Depends On:** none
 **Acceptance Criteria:**
-- [ ] 用户消息旁显示翻译按钮（与 AI 消息翻译按钮样式一致）
-- [ ] 点击翻译按钮调用 `/test/translate` 接口
-- [ ] 翻译结果展示方式与 AI 消息翻译一致（含关键词标签）
+- [x] 用户消息旁显示翻译按钮（与 AI 消息翻译按钮样式一致）
+- [x] 点击翻译按钮调用 `/test/translate` 接口
+- [x] 翻译结果展示方式与 AI 消息翻译一致（含关键词标签）
 
 ---
 
 ## R-156: 用户消息修正文本行
 
 **Priority:** P1
-**Status:** pending
+**Status:** done
 **Description:** 原文下方提供独立的修正文本编辑行，用户可输入正确的文本（纠正 ASR 误识别），不影响原文展示
 **Depends On:** R-154
 **Acceptance Criteria:**
-- [ ] 原文下方显示"修正"按钮，点击后展开独立编辑行
-- [ ] 编辑行默认预填原文内容，用户可直接修改
-- [ ] 修正文本独立存储，原文始终保持不变
-- [ ] 修正文本为空时，TTS 等后续操作回退到原文
+- [x] 原文下方显示"修正"按钮，点击后展开独立编辑行
+- [x] 编辑行默认预填原文内容，用户可直接修改
+- [x] 修正文本独立存储，原文始终保持不变
+- [x] 修正文本为空时，TTS 等后续操作回退到原文
 
 ---
 
 ## R-157: 修正文本 TTS 播放
 
 **Priority:** P1
-**Status:** pending
+**Status:** done
 **Description:** 用修正后的文本调用 TTS 播放正确发音，让用户学习如何正确发音
 **Depends On:** R-156
 **Acceptance Criteria:**
-- [ ] 用户消息显示 TTS 播放按钮
-- [ ] 有修正文本时播放修正文本，无修正文本时播放原文
-- [ ] 调用 `/test/tts` 接口，行为与 AI 消息 TTS 一致
-- [ ] 播放时按钮显示播放状态
+- [x] 用户消息显示 TTS 播放按钮
+- [x] 有修正文本时播放修正文本，无修正文本时播放原文
+- [x] 调用 `/test/tts` 接口，行为与 AI 消息 TTS 一致
+- [x] 播放时按钮显示播放状态
 
 ---
 
