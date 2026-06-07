@@ -240,7 +240,7 @@
 - `src/app/progress/page.tsx` — route
 
 ### T-018: Mobile Adaptation + PWA
-**Status:** pending [P1]
+**Status:** done [P1]
 **Covers:** R-016
 **Complexity:** low
 **Depends On:** T-014
@@ -930,4 +930,793 @@ T-163 ──→ T-166 (Demo Paraformer)
 
 ---
 
+## Phase 16: TTS 打断 + 话题推荐 + Demo 清理
+
+### T-169: TTSBridge 句子级播放追踪 + PlaybackResult ✅
+
+**Status:** done
+**Covers:** R-093
+**Dependencies:** none
+**Files:**
+- `mvp/server/src/pipeline/tts-bridge.ts` — PlaybackResult 接口 + speak() 返回 sentence 级追踪
+- `mvp/server/src/pipeline/session-pipeline.ts` — PlaybackResult import + speak() 签名更新
+
+---
+
+### T-170: 服务端语音打断检测 (VAD in session-pipeline) ✅
+
+**Status:** done
+**Covers:** R-094
+**Dependencies:** T-169
+**Files:**
+- `mvp/server/src/pipeline/vad.ts` — 新建 RMS 计算 + 语音状态机检测
+- `mvp/server/src/pipeline/session-pipeline.ts` — onAudio() 中 VAD 检测 + 自动触发 barge-in
+- `mvp/server/src/pipeline/index.ts` — VAD 类型 re-export
+
+---
+
+### T-171: DeliveryStatus 追踪模型 ✅
+
+**Status:** done
+**Covers:** R-095
+**Dependencies:** T-169
+**Files:**
+- `mvp/server/src/pipeline/delivery-tracker.ts` — 新建 DeliveryStatus + buildDeliveryStatus()
+
+---
+
+### T-172: ConversationTurn 增加 deliveryStatus ✅
+
+**Status:** done
+**Covers:** R-096
+**Dependencies:** T-171
+**Files:**
+- `mvp/server/src/agents/state.ts` — ConversationTurn 增加 deliveryStatus 字段
+- `mvp/server/src/pipeline/delivery-tracker.ts` — DeliveryStatus 类型 export
+
+---
+
+### T-173: LLM Prompt 注入未传达警告 ✅
+
+**Status:** done
+**Covers:** R-097
+**Dependencies:** T-172
+**Files:**
+- `mvp/server/src/agents/nodes/conversation-tutor.node.ts` — Unheard Content Warning 注入逻辑
+
+---
+
+### T-174: WebSocket tts_interrupted 通知消息 ✅
+
+**Status:** done
+**Covers:** R-098
+**Dependencies:** T-169, T-171
+**Files:**
+- `mvp/server/src/ws/protocol.ts` — TTSInterruptedMessage schema + createTTSInterruptedMessage()
+
+---
+
+### T-175: barge_in reason 链路完善 ✅
+
+**Status:** done
+**Covers:** R-099
+**Dependencies:** T-171
+**Files:**
+- `mvp/server/src/ws/ws-manager.ts` — reason 传入 onBargeIn(reason)
+- `mvp/server/src/pipeline/session-pipeline.ts` — onBargeIn(reason) 签名更新
+
+---
+
+### T-176: topics 表设计 + Migration ✅
+
+**Status:** done
+**Covers:** R-100
+**Dependencies:** none
+**Files:**
+- `mvp/server/src/db/schema.ts` — topics 表 + topicsRelations + scenariosRelations 扩展
+
+---
+
+### T-177: 话题数据填充 seed 脚本 ✅
+
+**Status:** done
+**Covers:** R-101
+**Dependencies:** T-176
+**Files:**
+- `mvp/server/src/db/seed-topics.ts` — 6 场景 × 108 话题 seed 数据
+
+---
+
+### T-178: learnerProfiles topicProfile 字段 ✅
+
+**Status:** done
+**Covers:** R-102
+**Dependencies:** T-176
+**Files:**
+- `mvp/server/src/db/schema.ts` — learnerProfiles 增加 topicProfile JSONB 字段
+
+---
+
+### T-179: topic_history 表 + Migration ✅
+
+**Status:** done
+**Covers:** R-103
+**Dependencies:** T-176
+**Files:**
+- `mvp/server/src/db/schema.ts` — topicHistory 表 + topicHistoryRelations + 反向 relations
+
+---
+
+### T-180: topic-recommender 推荐引擎 ✅
+
+**Status:** done
+**Covers:** R-104
+**Dependencies:** T-177, T-178
+**Files:**
+- `mvp/server/src/agenda/topic-recommender.ts` — 加权评分推荐算法
+
+---
+
+### T-181: SessionPipeline 话题推荐集成 ✅
+
+**Status:** done
+**Covers:** R-105
+**Dependencies:** T-180
+**Files:**
+- `mvp/server/src/pipeline/session-pipeline.ts` — initTopic() + getScenarioId() + topicInitPromise
+- `mvp/server/src/agents/state.ts` — SessionMeta 增加 topicInfo 字段
+- `mvp/server/src/agents/graph-runner.ts` — 暴露 sessionMeta getter
+
+---
+
+### T-182: 动态开场白生成 ✅
+
+**Status:** done
+**Covers:** R-106
+**Dependencies:** T-181
+**Files:**
+- `mvp/server/src/agents/nodes/prompt-assembly.node.ts` — buildTopicPrompt() + roundIndex===0 注入
+
+---
+
+### T-183: 会话结束知识画像更新 ✅
+
+**Status:** done
+**Covers:** R-107
+**Dependencies:** T-178, T-179
+**Files:**
+- `mvp/server/src/session/profile-updater.ts` — updateTopicProfile() 函数
+
+---
+
+### T-184: 删除 Demo 目录 ✅
+
+**Status:** done
+**Covers:** R-108
+**Dependencies:** none
+**Files:**
+- `demo/` — 目录已删除
+- `package.json` — workspaces 已清理
+- `package-lock.json` — npm install 自动更新
+
+---
+
+### Dependency Graph (Phase 16)
+
+```
+Feature 1: TTS 打断 + 未传达追踪
+────────────────────────────────────────
+T-169 (PlaybackResult) ─┬─→ T-170 (VAD 打断)
+                        ├─→ T-171 (DeliveryStatus) ─→ T-172 (ConversationTurn)
+                        │                                  └─→ T-173 (LLM Prompt)
+                        └─→ T-174 (tts_interrupted) [P1]
+
+T-171 ─→ T-175 (barge_in reason) [P1]
+
+Feature 2: 话题推荐 + 知识画像
+────────────────────────────────────────
+T-176 (topics 表) ─┬─→ T-177 (seed 数据) ─→ T-180 (推荐引擎) ─→ T-181 (会话集成)
+                   │                                                   └─→ T-182 (动态开场白)
+                   ├─→ T-178 (topicProfile 字段) ─→ T-183 (画像更新) [P1]
+                   └─→ T-179 (topic_history 表)
+
+T-180 也依赖 T-178
+
+Feature 3: Demo 清理
+────────────────────────────────────────
+T-184 — 独立并行
+
+Parallel execution:
+  Group A: T-169 + T-176 + T-184  (no deps)
+  Group B: T-170, T-171, T-174 + T-177, T-178, T-179  (after Group A)
+  Group C: T-172, T-175 + T-180  (after Group B)
+  Group D: T-173 + T-181  (after Group C)
+  Group E: T-182 + T-183  (after Group D)
+```
+
+### Summary (Phase 16)
+
+| Priority | Count | Items |
+|---|---|---|
+| P0 | 13 | T-169 ~ T-173, T-176 ~ T-182, T-184 |
+| P1 | 3 | T-174, T-175, T-183 |
+| **Total** | **16** | T-169 ~ T-184 |
+
+---
+
+## Phase 13: Web Frontend MVP — Expo/React Native Web
+
+### T-185: Expo 项目初始化
+
+**Status:** in_progress
+**Covers:** R-081
+**Complexity:** medium
+**Depends On:** none
+**Files:**
+- `mvp/client/app.json`
+- `mvp/client/package.json`
+- `mvp/client/tsconfig.json`
+- `mvp/client/app/_layout.tsx`
+- `mvp/client/app/(tabs)/_layout.tsx`
+
+**Description:** 在 mvp/client/ 创建 Expo 项目（SDK 52），配置 Expo Router 文件式路由、React Native Web、TypeScript，搭建 Tab 导航骨架
+
+**Acceptance Criteria:**
+- [ ] `npx expo start --web` 可启动 Web 端
+- [ ] Expo Router 文件式路由配置完成
+- [ ] Tab 导航结构可见（首页/进度/设置）
+- [ ] TypeScript strict mode，零编译错误
+- [ ] 项目独立于 mvp/server/
+
+---
+
+### T-186: 设计 Token 系统
+
+**Status:** done
+**Covers:** R-092
+**Complexity:** low
+**Depends On:** none
+**Files:**
+- `mvp/client/src/design/tokens.ts`
+
+**Description:** 定义统一设计 Token：颜色体系（品牌色/语义色/中性色）、字体层级（heading/body/caption）、间距系统（4px base）、圆角、阴影
+
+**Acceptance Criteria:**
+- [ ] colors 对象含 primary, accent, success, error, background, surface, text 等
+- [ ] typography 对象定义 fontSize + lineHeight 层级
+- [ ] spacing 基于 4px 步进（4, 8, 12, 16, 20, 24, 32, 48）
+- [ ] lightTheme 和 darkTheme 两套完整 Token
+
+---
+
+### T-187: HTTP API 服务层
+
+**Status:** done
+**Covers:** R-088
+**Complexity:** medium
+**Depends On:** T-185
+**Files:**
+- `mvp/client/src/services/http.service.ts`
+- `mvp/client/src/types/api.ts`
+
+**Description:** 封装 fetch 为 HttpService 类，提供 GET/POST 方法，统一错误处理、baseURL 配置、响应类型定义
+
+**Acceptance Criteria:**
+- [ ] HttpService.get<T>(path) 返回泛型 T
+- [ ] HttpService.post<T>(path, body) 返回泛型 T
+- [ ] 网络错误时抛出统一 HttpError
+- [ ] API 响应类型定义（Scenario, SessionConfig, TextResponse 等）
+- [ ] baseURL 从环境变量读取，默认 localhost:8787
+
+---
+
+### T-188: WebSocket 服务层
+
+**Status:** done
+**Covers:** R-088
+**Complexity:** medium
+**Depends On:** T-185
+**Files:**
+- `mvp/client/src/services/websocket.service.ts`
+- `mvp/client/src/types/ws.ts`
+
+**Description:** 封装原生 WebSocket 为 WebSocketService 类，支持连接管理、消息分发（type-based routing）、心跳、自动重连
+
+**Acceptance Criteria:**
+- [ ] connect(sessionId) 建立 WebSocket 连接
+- [ ] onMessage(type, handler) 按消息类型注册回调
+- [ ] send(message) 发送 JSON 消息
+- [ ] 30s 自动 ping 心跳
+- [ ] 断开时指数退避重连（1s/2s/4s/8s，最多 5 次）
+
+---
+
+### T-189: Theme + Auth Context
+
+**Status:** done
+**Covers:** R-081, R-082
+**Complexity:** low
+**Depends On:** T-185
+**Files:**
+- `mvp/client/src/contexts/ThemeContext.tsx`
+- `mvp/client/src/contexts/AuthContext.tsx`
+- `mvp/client/src/hooks/useAuth.ts`
+
+**Description:** 创建主题上下文（浅色/深色切换）和用户认证上下文（昵称存储/读取/登出）
+
+**Acceptance Criteria:**
+- [ ] ThemeProvider 包裹根布局，提供 theme + toggleTheme
+- [ ] AuthProvider 包裹根布局，提供 nickname + login + logout
+- [ ] 昵称存储在 AsyncStorage，启动时自动读取
+- [ ] useAuth hook 返回 { nickname, login, logout, isLoggedIn }
+
+---
+
+### T-190: 音频采集服务
+
+**Status:** done
+**Covers:** R-085
+**Complexity:** medium
+**Depends On:** T-187, T-188
+**Files:**
+- `mvp/client/src/services/audio/capture.ts`
+- `mvp/client/src/hooks/useAudioCapture.ts`
+
+**Description:** 浏览器麦克风采集 → 48kHz→16kHz 重采样 → Float32→Int16 PCM → base64 编码 → 通过回调输出
+
+**Acceptance Criteria:**
+- [ ] getUserMedia 获取麦克风权限
+- [ ] AudioContext + ScriptProcessor 采集音频
+- [ ] 48kHz→16kHz 降采样（线性插值）
+- [ ] Float32→Int16 编码
+- [ ] start/stop 控制采集启停
+- [ ] 回调输出 base64 PCM chunk
+
+---
+
+### T-191: TTS 播放服务
+
+**Status:** done
+**Covers:** R-086
+**Complexity:** medium
+**Depends On:** T-187, T-188
+**Files:**
+- `mvp/client/src/services/audio/playback.ts`
+- `mvp/client/src/hooks/useTTSPlayback.ts`
+
+**Description:** 接收 base64 PCM chunk，解码 → AudioBuffer → AudioContext 调度播放队列，支持 chunk 排队和中断
+
+**Acceptance Criteria:**
+- [ ] enqueue(base64Chunk) 解码并排入播放队列
+- [ ] AudioContext scheduleSource 无间隙播放
+- [ ] isLast 标记时切换回 idle 状态
+- [ ] interrupt() 清除队列并停止播放
+
+---
+
+### T-192: 语音对话状态机
+
+**Status:** done
+**Covers:** R-084, R-087
+**Complexity:** high
+**Depends On:** T-188, T-190, T-191
+**Files:**
+- `mvp/client/src/hooks/useVoiceChat.ts`
+
+**Description:** 核心语音对话状态机 hook，管理 idle→connecting→ready→listening→processing→playing→error 状态转换
+
+**Acceptance Criteria:**
+- [ ] 7 状态完整实现（idle/connecting/ready/listening/processing/playing/error）
+- [ ] WebSocket 消息触发状态转换（connected→ready, transcript→processing, tts_stream→playing）
+- [ ] barge_in 打断逻辑
+- [ ] 对话历史数组管理（ChatMessage[]）
+- [ ] session_event 处理（phase_change, wrapup, session_end）
+
+---
+
+### T-193: 登录页
+
+**Status:** done
+**Covers:** R-082
+**Complexity:** low
+**Depends On:** T-189
+**Files:**
+- `mvp/client/app/login.tsx`
+
+**Description:** 昵称输入页，简洁设计：Logo + 输入框 + 进入按钮，首次打开/退出后跳转到此页
+
+**Acceptance Criteria:**
+- [ ] 输入框 + 进入按钮
+- [ ] 空昵称时按钮 disabled
+- [ ] 输入后存储到 AuthContext，跳转首页
+- [ ] 已登录用户直接跳转首页
+
+---
+
+### T-194: 首页 — 场景选择
+
+**Status:** done
+**Covers:** R-083
+**Complexity:** medium
+**Depends On:** T-187, T-189
+**Files:**
+- `mvp/client/app/(tabs)/index.tsx`
+- `mvp/client/src/hooks/useScenarios.ts`
+- `mvp/client/src/components/ScenarioCard.tsx`
+
+**Description:** 场景卡片网格，6 个场景（日常/旅行/商务/面试/IELTS/TOEFL），CEFR 选择器，用户信息头部
+
+**Acceptance Criteria:**
+- [ ] GET /scenarios 加载场景列表
+- [ ] 场景卡片显示名称、描述、CEFR、阶段图标
+- [ ] CEFR 级别选择器默认值从 AuthContext 读取
+- [ ] 点击卡片 POST /test/session，成功后跳转 chat
+
+---
+
+### T-195: 语音对话页
+
+**Status:** done
+**Covers:** R-084, R-085, R-086, R-087
+**Complexity:** high
+**Depends On:** T-192
+**Files:**
+- `mvp/client/app/chat.tsx`
+- `mvp/client/src/components/ChatBubble.tsx`
+- `mvp/client/src/components/ChatList.tsx`
+- `mvp/client/src/components/MicButton.tsx`
+- `mvp/client/src/components/InterruptButton.tsx`
+- `mvp/client/src/components/TranscriptDisplay.tsx`
+- `mvp/client/src/components/ConnectionStatus.tsx`
+
+**Description:** 核心语音对话页：聊天气泡列表 + 麦克风按钮 + 打断按钮 + 连接状态指示器 + 实时字幕
+
+**Acceptance Criteria:**
+- [ ] ChatList 渲染对话历史（用户右对齐/蓝色，AI 左对齐/灰色）
+- [ ] MicButton 4 种状态切换（idle/listening/processing/playing）+ 对应动画
+- [ ] InterruptButton AI 播放中可点击，发送 barge_in
+- [ ] TranscriptDisplay 显示 interim 字幕实时更新
+- [ ] ConnectionStatus 显示连接/断开/重连状态
+- [ ] 接收 session_event 后显示 phase_change 通知
+
+---
+
+### T-196: 会话报告页
+
+**Status:** done
+**Covers:** R-089
+**Complexity:** medium
+**Depends On:** T-189
+**Files:**
+- `mvp/client/app/report.tsx`
+- `mvp/client/src/components/correction/CorrectionList.tsx`
+- `mvp/client/src/components/correction/ErrorDistribution.tsx`
+
+**Description:** 会话结束后的纠错汇总、语法错误分布图表、改进建议列表
+
+**Acceptance Criteria:**
+- [ ] CorrectionList 展示 original → correction + 中文解释
+- [ ] ErrorDistribution 饼图/柱状图显示错误类型分布
+- [ ] "再来一轮"和"返回首页"按钮
+
+---
+
+### T-197: 学习进度页
+
+**Status:** done
+**Covers:** R-090
+**Complexity:** medium
+**Depends On:** T-189
+**Files:**
+- `mvp/client/app/(tabs)/progress.tsx`
+- `mvp/client/src/components/StatsCard.tsx`
+- `mvp/client/src/components/CEFRProgressBar.tsx`
+
+**Description:** 学习统计仪表盘：4 张统计卡片、CEFR 进度条、趋势图
+
+**Acceptance Criteria:**
+- [ ] 4 张 StatsCard（对话次数/总时长/平均分/活跃天）
+- [ ] CEFRProgressBar 显示当前级别和进度
+- [ ] 空数据时显示引导 CTA
+
+---
+
+### T-198: 设置页
+
+**Status:** done
+**Covers:** R-091
+**Complexity:** low
+**Depends On:** T-189
+**Files:**
+- `mvp/client/app/(tabs)/settings.tsx`
+
+**Description:** 用户信息编辑、CEFR 级别修改、退出登录
+
+**Acceptance Criteria:**
+- [ ] 编辑昵称（实时保存到 AsyncStorage）
+- [ ] CEFR 级别选择器
+- [ ] 关于信息（版本号）
+- [ ] 退出登录按钮（清除数据 → 登录页）
+
+---
+
+### T-199: 响应式布局联调
+
+**Status:** done
+**Covers:** R-092
+**Complexity:** medium
+**Depends On:** T-193, T-194, T-195, T-196, T-197, T-198
+**Files:**
+- `mvp/client/app/_layout.tsx` (更新)
+- 各页面组件适配
+
+**Description:** 全页面响应式适配：桌面端居中内容区、平板端自适应、移动端全屏 + 底部 Tab
+
+**Acceptance Criteria:**
+- [ ] 桌面端（≥1024px）内容区 max-width 1200px 居中
+- [ ] 场景卡片桌面 3 列，平板 2 列，移动 1 列
+- [ ] 触摸目标 ≥ 44×44pt
+- [ ] 对话页移动端全屏，无 Tab 栏
+
+## Phase: Trace 页面 Session 聚合 (R-109 ~ R-113)
+
+### T-200: API — GET /trace/sessions 接口
+
+**Status:** done
+**Covers:** R-109
+**Complexity:** low
+**Depends On:** none
+**Files:**
+- `mvp/server/src/server.ts` — 新增 `/trace/sessions` 路由，JOIN 查询 trace_runs + sessions + scenarios
+
+**Verify:** `curl http://localhost:8787/trace/sessions` 返回聚合 JSON
+
+### T-201: 前端 — trace.html Session 聚合重构
+
+**Status:** done
+**Covers:** R-110, R-111, R-112, R-113
+**Complexity:** medium
+**Depends On:** T-200
+**Files:**
+- `mvp/server/trace.html` — 侧边栏改为二级 Session/Round 结构，URL 参数支持，详情区适配
+
+**Verify:** 浏览器打开 `/trace`，侧边栏按 Session 展示，展开/折叠正常，详情区正常渲染
+
+---
+
+## Summary
+
+| Phase | Count | Items |
+|---|---|---|
+| Trace Session 聚合 | 2 | T-200 ~ T-201 |
+
+---
+
+## Phase: Benchmark 升级 + SOE 发音评估器 (R-118 ~ R-126)
+
+### T-202: 修复 trace-writer 硬编码 "skip" 状态
+
+**Status:** done
+**Covers:** R-118
+**Complexity:** low
+**Depends On:** none
+**Files:**
+- `mvp/server/src/agents/trace-writer.ts` (line 69)
+
+**Description:**
+Change hardcoded `status: t.node === "pronunciation-evaluator" ? "skip" : "ok"` to determine status based on actual `pronunciationEvaluation` output content.
+
+**Verify:** TC-320, TC-321, TC-322
+
+---
+
+### T-203: 验证 SOE 发音评估器端到端
+
+**Status:** done
+**Covers:** R-119
+**Complexity:** low
+**Depends On:** T-202
+**Files:**
+- `mvp/server/.env` (verify config)
+- (no code changes — verification only)
+
+**Description:**
+Verify PRONUNCIATION_PROVIDER and TENCENT_* env vars configured, end-to-end test via /test/text with audioBase64, confirm trace shows real pronunciation scores.
+
+**Verify:** TC-323, TC-324
+
+---
+
+### T-204: 更新 text_evaluator benchmark cases
+
+**Status:** done
+**Covers:** R-120
+**Complexity:** medium
+**Depends On:** none
+**Files:**
+- `demo/benchmarks/cases/node/text_evaluator.jsonl` (update all 53 cases + add C1/C2)
+
+**Description:**
+Update input_snapshot fields for all cases with abilityScore, kgWeaknesses, enrichedTranscript, fluencyMetrics. Add C1/C2 cases. Update toMainLineState() in cli.ts if needed to handle new fields.
+
+**Verify:** TC-325, TC-326
+
+---
+
+### T-205: 创建 MockPronunciationAdapter + 注入
+
+**Status:** done
+**Covers:** R-121
+**Complexity:** low
+**Depends On:** none
+**Files:**
+- `demo/benchmarks/helpers/mock-pronunciation.ts` (new)
+- `demo/benchmarks/cli.ts` (add mock injection logic)
+
+**Description:**
+Create MockPronunciationAdapter with 3 preset modes (high/medium/low). Wire into benchmark CLI cmdRun() via BENCH_MOCK_PRONUNCIATION env var.
+
+**Verify:** TC-327, TC-328
+
+---
+
+### T-206: 创建 pronunciation_evaluator golden cases
+
+**Status:** done
+**Covers:** R-122
+**Complexity:** medium
+**Depends On:** T-205
+**Files:**
+- `demo/benchmarks/cases/node/pronunciation_evaluator.jsonl` (new)
+
+**Description:**
+Create 15-18 node-level golden cases for pronunciation evaluator. Cover high/medium/low scores, null audioBuffer, phoneme errors, empty transcript.
+
+**Verify:** TC-329, TC-330, TC-331
+
+---
+
+### T-207: 创建 scene_evaluator golden cases
+
+**Status:** done
+**Covers:** R-123
+**Complexity:** medium
+**Depends On:** none
+**Files:**
+- `demo/benchmarks/cases/node/scene_evaluator.jsonl` (new)
+
+**Description:**
+Create 10-13 node-level golden cases for scene evaluator. Cover 5 scenarios, phase awareness, role consistency, edge cases.
+
+**Verify:** TC-332, TC-333
+
+---
+
+### T-208: 导出历史对话 + 转 TurnCase + LLM 生成 criteria
+
+**Status:** done
+**Covers:** R-124, R-125
+**Complexity:** medium
+**Depends On:** none
+**Files:**
+- `mvp/server/scripts/export-conversations.ts` (new — SQL export)
+- `demo/benchmarks/cases/turn/real-conversations.jsonl` (new)
+
+**Description:**
+Write script to export 20 conversations from trace_runs (joined with sessions/scenarios). Convert to TurnCase format. Use LLM to generate evaluation criteria for each case.
+
+**Verify:** TC-334, TC-335, TC-336
+
+---
+
+### T-209: 重跑 benchmark + 验证通过率
+
+**Status:** done
+**Covers:** R-126
+**Complexity:** low
+**Depends On:** T-204, T-205, T-206, T-207, T-208
+**Files:**
+- (execution only, no code changes)
+
+**Description:**
+Set BENCH_MOCK_PRONUNCIATION=true, run full benchmark across all 3 node types + turn level, verify pass_rate >= 80%, generate HTML report.
+
+**Verify:** TC-337, TC-338, TC-339
+
+---
+
+### Dependency Graph
+
+```
+T-202 (fix trace skip) ──→ T-203 (verify SOE)
+T-204 (update text_evaluator cases) ────────────────────┐
+T-205 (mock adapter) ──→ T-206 (pron cases) ───────────┤
+T-207 (scene cases) ────────────────────────────────────┼─→ T-209 (re-run benchmark)
+T-208 (export + convert history) ───────────────────────┘
+```
+
+### Summary
+
+| Priority | Count | Items |
+|---|---|---|
+| P0 | 3 | T-202 ~ T-204 |
+| P1 | 4 | T-205 ~ T-206, T-208 |
+| P2 | 1 | T-207 |
+| P0 (exec) | 1 | T-209 |
+| **Total** | **9** | T-202 ~ T-209 |
+
+---
+
+
+
+# ASR 中途停顿智能合并 (R-127 ~ R-130)
+
+> Generated: 2026-06-07
+
+## T-210: ASRBridge 状态机改造
+
+**Status:** done
+**Covers:** R-127, R-128
+**Complexity:** medium
+**Depends On:** none
+**Files:** `mvp/server/src/pipeline/asr-bridge.ts`
+
+**Changes:**
+1. `FINALIZED_PAUSE_MS` 800 → 2000，更新 JSDoc 注释
+2. 新增 `private _pending = false` + `get isPending(): boolean`
+3. `resetFinalizedTimer` 回调中：提交前设 `_pending = true`，提交后**不清理** `finalizedChunks` 和 `audioChunks`
+4. `sendAudio` 开头检测 `_pending` → 设回 `false`（取消旧提交，重回 COLLECTING）
+5. 新增 `notifyComplete()` → 设 `_pending = false`，清理 chunks 和 audioChunks
+6. `stop()` 方法调用 `notifyComplete()` 清理
+
+**Acceptance:**
+- [ ] TC-340 ~ TC-346 通过
+
+---
+
+## T-211: SessionPipeline 可撤回提交 + 重提交
+
+**Status:** done
+**Covers:** R-129
+**Complexity:** medium
+**Depends On:** T-210
+**Files:** `mvp/server/src/pipeline/session-pipeline.ts`
+
+**Changes:**
+1. 新增 `private currentRunId = 0` 计数器
+2. `onFinalizedText` 回调中：`const myRunId = ++this.currentRunId`，在 `await graphRunner.run()` 后检查 `myRunId !== this.currentRunId` → 过期则 return（不触发 TTS/错误记录）
+3. 正常路径末尾调用 `this.asrBridge.notifyComplete()`
+4. `onAudio` 中检测 `this.asrBridge.isPending` → 日志记录合并事件
+5. 确保 `/test/text` 路径不受影响（不经过 ASRBridge）
+
+**Acceptance:**
+- [ ] TC-347 ~ TC-349 通过
+
+---
+
+## T-212: 边界处理 + 手动验证
+
+**Status:** done
+**Covers:** R-130
+**Complexity:** low
+**Depends On:** T-211
+**Files:** `mvp/server/src/pipeline/asr-bridge.ts`, `mvp/server/src/pipeline/session-pipeline.ts`
+
+**Changes:**
+1. 确认 `stop()` 正确清理 pending 状态
+2. 确认空文本 transcript 不影响合并逻辑
+3. 手动验证停顿合并场景
+
+**Acceptance:**
+- [ ] TC-350 ~ TC-354 通过
+
+---
+
+## Dependency Graph
+
+```
+T-210 (ASRBridge 状态机) → T-211 (SessionPipeline 可撤回) → T-212 (边界 + 验证)
+```
+
+---
 *Tracked by DevFlow. Do not edit manually.*

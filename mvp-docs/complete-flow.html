@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>完整数据流 — 从语音输入到语音输出</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js" crossorigin="anonymous"></script>
+<script>
+mermaid.initialize({
+  startOnLoad: true,
+  theme: 'base',
+  themeVariables: {
+    primaryColor: '#e3f0ff',
+    primaryBorderColor: '#1565c0',
+    primaryTextColor: '#333',
+    lineColor: '#1565c0',
+    fontSize: '14px'
+  },
+  securityLevel: 'loose'
+});
+</script>
+<style>
+:root { --sidebar-w: 260px; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: #333; background: #fff; margin: 0; padding: 0;
+  display: flex; justify-content: center;
+}
+.page-container {
+  display: flex; max-width: 1400px; width: 100%; position: relative;
+}
+
+#toc-sidebar {
+  position: sticky; top: 0; width: var(--sidebar-w);
+  flex-shrink: 0; background: #f5f5f5;
+  height: 100vh; max-height: 100vh;
+  display: flex; flex-direction: column;
+  border-right: 1px solid #e0e0e0;
+  padding: 0 12px; z-index: 100;
+  box-shadow: 1px 0 4px rgba(0,0,0,0.04);
+  overflow: hidden;
+}
+.sidebar-logo {
+  display: flex; align-items: center; gap: 10px;
+  padding: 16px 8px; border-bottom: 1px solid #e0e0e0;
+  flex-shrink: 0;
+}
+.sidebar-logo .logo-icon { font-size: 28px; }
+.sidebar-logo .logo-word { font-family: 'Segoe UI', sans-serif; font-size: 16px; font-weight: 700; color: #1565c0; }
+.sidebar-logo .logo-sub { font-size: 11px; color: #999; display: block; margin-top: 2px; }
+
+#toc-sidebar nav {
+  flex: 1; overflow-y: auto; padding: 8px 0;
+  scrollbar-width: thin; scrollbar-color: #ccc #f5f5f5;
+}
+#toc-sidebar nav::-webkit-scrollbar { width: 6px; }
+#toc-sidebar nav::-webkit-scrollbar-track { background: #f5f5f5; }
+#toc-sidebar nav::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+#toc-sidebar nav::-webkit-scrollbar-thumb:hover { background: #aaa; }
+
+#toc-sidebar nav a {
+  display: block; font-size: 14px; color: #666;
+  text-decoration: none; padding: 5px 8px;
+  border-radius: 4px; margin-bottom: 2px;
+  transition: all 0.15s; border-left: 3px solid transparent;
+}
+#toc-sidebar nav a:hover { background: #f0f4ff; color: #1565c0; }
+#toc-sidebar nav a.active { background: #e3f0ff; color: #1565c0; font-weight: 600; border-left-color: #1565c0; }
+#toc-sidebar nav a .toc-num { display: inline-block; width: 26px; font-weight: 600; color: #1565c0; }
+
+#main-content {
+  flex: 1; padding: 20px 40px; max-width: 1100px;
+}
+
+h1 { text-align: center; color: #1565c0; font-size: 24px; margin-bottom: 6px; }
+h2 { color: #1565c0; border-bottom: 2px solid #1565c0; padding-bottom: 4px; margin-top: 32px; scroll-margin-top: 20px; font-size: 18px; }
+h3 { color: #333; margin-top: 20px; scroll-margin-top: 20px; font-size: 16px; }
+h4 { color: #666; margin-top: 15px; font-size: 15px; }
+
+.meta { text-align: center; color: #666; font-size: 14px; margin-bottom: 20px; }
+
+table {
+  width: 100%; border-collapse: collapse; background: white;
+  border-radius: 6px; overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin: 12px 0;
+}
+th { background: #1565c0; color: white; padding: 8px 10px; text-align: left; font-size: 14px; }
+td { padding: 6px 10px; border-bottom: 1px solid #eee; font-size: 14px; vertical-align: top; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: #f8f9fa; }
+
+.good { color: #27ae60; font-weight: bold; }
+.medium { color: #f39c12; font-weight: bold; }
+.bad { color: #e74c3c; font-weight: bold; }
+
+.red-tag { background: #f8d7da; color: #c0392b; padding: 1px 6px; border-radius: 3px; font-size: 12px; font-weight: 600; }
+.yellow-tag { background: #fff3cd; color: #b8860b; padding: 1px 6px; border-radius: 3px; font-size: 12px; font-weight: 600; }
+.green-tag { background: #d4edda; color: #27ae60; padding: 1px 6px; border-radius: 3px; font-size: 12px; font-weight: 600; }
+.blue-tag { background: #e3f0ff; color: #1565c0; padding: 1px 6px; border-radius: 3px; font-size: 12px; font-weight: 600; }
+
+.note { background: #d4edda; border-left: 3px solid #4caf50; padding: 8px 12px; margin: 10px 0; font-size: 14px; border-radius: 0 4px 4px 0; }
+.warning { background: #fff3cd; border-left: 3px solid #ff9800; padding: 8px 12px; margin: 10px 0; font-size: 14px; border-radius: 0 4px 4px 0; }
+.error { background: #f8d7da; border-left: 3px solid #e74c3c; padding: 8px 12px; margin: 10px 0; font-size: 14px; border-radius: 0 4px 4px 0; }
+.info { background: #e3f0ff; border-left: 3px solid #1565c0; padding: 8px 12px; margin: 10px 0; font-size: 14px; border-radius: 0 4px 4px 0; }
+
+pre { background: #2c3e50; color: #ecf0f1; padding: 12px; border-radius: 5px; overflow-x: auto; font-size: 13px; }
+code { background: #f8f9fa; padding: 2px 5px; border-radius: 3px; font-family: 'Courier New', monospace; font-size: 13px; }
+
+.diagram { background: #f8f9fa; border: 1px solid #dee2e6; padding: 12px; margin: 12px 0; font-family: 'Courier New', monospace; white-space: pre; overflow-x: auto; font-size: 13px; border-radius: 4px; }
+
+.mermaid-box { background: #fff; border: 1px solid #dee2e6; padding: 16px; margin: 16px 0; border-radius: 6px; text-align: center; }
+.mermaid-box .mermaid-caption { font-size: 13px; color: #999; margin-top: 8px; }
+
+.timeline { position: relative; padding-left: 30px; margin: 16px 0; }
+.timeline::before { content: ''; position: absolute; left: 12px; top: 0; bottom: 0; width: 2px; background: #1565c0; }
+.timeline-step { position: relative; margin-bottom: 20px; }
+.timeline-step::before { content: ''; position: absolute; left: -22px; top: 4px; width: 14px; height: 14px; border-radius: 50%; background: #1565c0; border: 2px solid #e3f0ff; }
+.timeline-step.sync::before { background: #e91e63; border-color: #fce4ec; }
+.timeline-step.async::before { background: #ff9800; border-color: #fff3cd; }
+.timeline-step.aside::before { background: #9b59b6; border-color: #f3e5f5; }
+.timeline-label { font-size: 12px; font-weight: 600; margin-bottom: 2px; }
+.timeline-label .tag { display: inline-block; padding: 0 6px; border-radius: 3px; font-size: 11px; margin-left: 6px; }
+.tag-sync { background: #fce4ec; color: #e91e63; }
+.tag-async { background: #fff3cd; color: #ff9800; }
+.tag-aside { background: #f3e5f5; color: #9b59b6; }
+.timeline-body { font-size: 13px; color: #555; }
+
+.latency-bar { display: flex; height: 28px; border-radius: 4px; overflow: hidden; margin: 8px 0; font-size: 11px; line-height: 28px; text-align: center; color: white; }
+.latency-bar div { flex-shrink: 0; }
+.lb-asr { background: #3498db; }
+.lb-ta { background: #e91e63; }
+.lb-tutor { background: #1565c0; }
+.lb-tts { background: #27ae60; }
+.lb-total { background: #666; font-weight: bold; }
+
+.footer { text-align: center; color: #999; font-size: 13px; margin-top: 30px; padding: 10px; border-top: 1px solid #e0e0e0; }
+
+@media print {
+  #toc-sidebar { display: none; }
+  #main-content { max-width: 100%; padding: 0; }
+}
+@media (max-width: 768px) {
+  .page-container { flex-direction: column; }
+  #toc-sidebar { position: relative; width: 100%; height: auto; max-height: 300px; }
+  #main-content { padding: 12px 16px; }
+}
+</style>
+</head>
+<body>
+
+<div class="page-container">
+
+<div id="toc-sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🔄</div>
+    <div>
+      <div class="logo-word">完整数据流</div>
+      <div class="logo-sub">语音输入 → 语音输出</div>
+    </div>
+  </div>
+  <nav>
+    <a href="#sec-0"><span class="toc-num">0</span>全局总览</a>
+    <a href="#sec-1"><span class="toc-num">1</span>正常轮次（完整表达）</a>
+    <a href="#sec-2"><span class="toc-num">2</span>超前判断线打断（智能纠错）</a>
+    <a href="#sec-3"><span class="toc-num">3</span>音频中断（Barge-in）</a>
+    <a href="#sec-4"><span class="toc-num">4</span>教学策略师（异步旁路）</a>
+    <a href="#sec-5"><span class="toc-num">5</span>会话生命周期</a>
+    <a href="#sec-6"><span class="toc-num">6</span>数据存储读写全景</a>
+  </nav>
+  <div class="sidebar-footer">
+    <span>yuxi.chen</span> | <span>2026-06-06</span>
+  </div>
+</div>
+
+<div id="main-content">
+
+<h1>完整数据流 — 从语音输入到语音输出</h1>
+<div class="meta">英语语音陪练 MVP | 版本：v3.0 | 日期：2026-06-06 | 作者：yuxi.chen</div>
+
+<p class="info">本文档详细描述用户语音输入到 AI 语音输出的完整数据流，包含正常轮次、超前判断线打断、音频中断三种场景，以及教学策略师的异步旁路流程。v3.0 采用双线架构（超前判断线 + 主线）+ 教学引擎 + WebSocket 通信。</p>
+
+<!-- ================================================================ -->
+<h2 id="sec-0">0 全局总览</h2>
+
+<p>v3.0 采用<strong>双线架构</strong>：超前判断线（完全并行）+ 主线（正常推进），外加异步旁路策略师。</p>
+
+<div class="mermaid-box">
+<div class="mermaid">
+graph TB
+    subgraph Proactive["超前判断线 — 并行分析（完全独立于主线）"]
+        direction TB
+        TRIGGER["触发: 每 1-2 句 或 每 4 秒"] --> PE_PRO["文本评估器<br/>LLM 300-500ms"]
+        PE_PRO --> JUDGE{"判断是否打断"}
+        JUDGE -->|"大问题"| BREAK["等自然断点打断<br/>→ 教学引擎 → 对话导师"]
+        JUDGE -->|"不需要"| CONTINUE_P["继续监听"]
+        JUDGE -->|"超时 >4s"| ABANDON["放弃，不追溯"]
+    end
+
+    subgraph Main["主线 — 正常推进路径 (~950ms)"]
+        direction TB
+        WS["WebSocket<br/>分片传输"] --> ASR_F["ASR 流式转录<br/>边说边出文本"]
+        ASR_F -->|"大段停顿 ≥800ms"| LOCK["文本锁定<br/>Finalized"]
+        LOCK --> PE_MAIN["文本评估器<br/>LLM 300-500ms"]
+        LOCK --> PRON_MAIN["发音评估器<br/>Azure 200-500ms"]
+        PE_MAIN --> TE_MAIN["教学引擎<br/>LLM ~150ms<br/>策略决策"]
+        PRON_MAIN --> TE_MAIN
+        TE_MAIN --> PA["Prompt 组装<br/>函数 &lt;1ms"]
+        PA --> CT["对话导师<br/>LLM 流式首token 200-400ms"]
+        CT --> GRD["安全守卫<br/>规则+LLM ~30ms"]
+        GRD --> TTS_S["TTS 首帧<br/>~60ms"]
+        TTS_S --> EAR2["用户听到"]
+    end
+
+    subgraph Aside["旁路异步 — 策略路径 (每5-8轮)"]
+        DB[("PostgreSQL<br/>对话历史")] --> TS["教学策略师<br/>LLM"] --> REDIS[("Redis<br/>Agenda")]
+        REDIS --> TE_MAIN
+    end
+
+    ASR_F -->|"共享 ASR 流"| TRIGGER
+
+    style Proactive fill:#fce4ec,stroke:#e91e63,stroke-width:2px,stroke-dasharray:5 5
+    style Main fill:#e3f0ff,stroke:#1565c0,stroke-width:2px
+    style Aside fill:#f3e5f5,stroke:#9b59b6,stroke-width:1px,stroke-dasharray:5 5
+    style CT fill:#e3f0ff,stroke:#1565c0,stroke-width:2px
+    style TE_MAIN fill:#fff3cd,stroke:#ff9800,stroke-width:2px
+    style PA fill:#fff3cd,stroke:#ff9800,stroke-width:1px
+    style PE_MAIN fill:#fff3cd,stroke:#ff9800,stroke-width:1px
+    style PRON_MAIN fill:#fff3cd,stroke:#ff9800,stroke-width:1px
+    style TS fill:#f3e5f5,stroke:#9b59b6,stroke-width:2px
+    style PE_PRO fill:#fce4ec,stroke:#e91e63,stroke-width:1px
+    style BREAK fill:#fce4ec,stroke:#e91e63,stroke-width:2px
+</div>
+<div class="mermaid-caption">图 0-1：v3.0 双线架构全局拓扑 — 超前判断线（完全并行）+ 主线（教学引擎 + Prompt 组装 + 对话导师）+ 旁路策略师</div>
+</div>
+
+<h3>0.1 三路径对比</h3>
+
+<table>
+<tr><th style="width:10%">路径</th><th style="width:12%">延迟</th><th style="width:12%">触发频率</th><th style="width:12%">LLM 调用</th><th>职责</th></tr>
+<tr>
+  <td><span class="red-tag">超前判断线</span></td>
+  <td class="good">300-500ms 分析</td>
+  <td>每 1-2 句 或 每 4 秒</td>
+  <td>1次（文本评估器）</td>
+  <td>边听边分析，仅大问题打断（严重语法/中文求助/卡顿循环），4s 超时放弃</td>
+</tr>
+<tr>
+  <td><span class="blue-tag">主线</span></td>
+  <td>~950ms</td>
+  <td>每轮（大段停顿 ≥800ms 后）</td>
+  <td>3次（文本评估器 + 教学引擎 + 对话导师）</td>
+  <td>双评估器并行 → 教学引擎策略决策 → Prompt 组装 → 对话导师生成 → 安全守卫 → TTS</td>
+</tr>
+<tr>
+  <td><span class="green-tag" style="background:#f3e5f5;color:#9b59b6;">旁路异步</span></td>
+  <td>不阻塞</td>
+  <td>每 5-8 轮</td>
+  <td>1次（教学策略师）</td>
+  <td>更新教学议程，决策难度/纠错频率/收尾</td>
+</tr>
+</table>
+
+<h3>0.2 超前判断线三条保障规则</h3>
+
+<table>
+<tr><th style="width:15%">规则</th><th>说明</th></tr>
+<tr>
+  <td><span class="red-tag">完全并行</span></td>
+  <td>超前判断线和主线共享 ASR 流，但各自独立运行，互不等待</td>
+</tr>
+<tr>
+  <td><span class="yellow-tag">可选打断</span></td>
+  <td>超前判断线只能"建议"打断，不能"阻止"主线推进</td>
+</tr>
+<tr>
+  <td><span class="green-tag">超时放弃</span></td>
+  <td>分析超过 4 秒未返回 → 放弃，不影响主线</td>
+</tr>
+</table>
+
+<!-- ================================================================ -->
+<h2 id="sec-1">1 正常轮次（用户完整表达）</h2>
+
+<p>这是最常见的场景：用户完整表达一句话，无卡顿、无中英混合，AI 正常回应。v3.0 主线流程：大段停顿 → 文本锁定 → 双评估器并行 → <strong>教学引擎策略决策</strong> → <strong>Prompt 组装</strong> → 对话导师生成。</p>
+
+<h3>1.1 时序图</h3>
+
+<div class="mermaid-box">
+<div class="mermaid">
+sequenceDiagram
+    participant U as 用户
+    participant MIC as 麦克风
+    participant WS as WebSocket
+    participant ASR as ASR 服务
+    participant TE as 文本评估器
+    participant PE as 发音评估器
+    participant TEng as 教学引擎<br/>(策略决策)
+    participant PA as Prompt 组装
+    participant CT as 对话导师
+    participant G as 安全守卫
+    participant TTS as TTS 服务
+
+    U->>MIC: 开始说话
+    loop 每帧
+        MIC->>WS: 音频分片 (PCM/Opus)
+        WS->>ASR: 音频帧
+        ASR->>ASR: 流式转录 interim
+    end
+
+    Note over ASR: 超前判断线并行运行<br/>每 1-2 句 / 4s 触发<br/>（见 Section 2）
+
+    U->>MIC: 说完停顿
+
+    ASR->>ASR: 大段停顿 ≥800ms<br/>→ 文本锁定 Finalized
+
+    par 两者并行
+        ASR->>TE: transcript
+        TE->>TE: LLM 语法/用词检测
+        Note over TE: 300-500ms<br/>最多5个错误
+    and
+        ASR->>PE: 音频段 + transcript
+        PE->>PE: Azure Speech 评测
+        Note over PE: 200-500ms
+    end
+
+    TE->>TEng: grammarErrors
+    PE->>TEng: pronunciationScores
+    Note over TEng: 两路汇聚<br/>瓶颈 ~500ms
+
+    TEng->>TEng: 读取 Redis Agenda<br/>+ 对话历史
+    TEng->>TEng: LLM 策略决策
+    Note over TEng: ~150ms<br/>输出策略 JSON
+
+    TEng->>PA: 策略 JSON
+    PA->>PA: 组装完整 Prompt
+    Note over PA: 纯函数 &lt;1ms
+
+    PA->>CT: assembledPrompt
+    CT->>CT: LLM 流式生成回复
+    Note over CT: 首token 200-400ms
+
+    CT-->>G: token 流
+    G->>G: 安全检查 ~30ms
+    G-->>TTS: token 流 → 句子 → 音频帧
+    TTS-->>WS: WebSocket 分片回传
+    WS-->>U: 首帧 ~60ms
+    Note over U: 用户感知首帧<br/>~950ms
+</div>
+<div class="mermaid-caption">图 1-1：正常轮次完整时序 — 大段停顿触发双评估器并行 → 教学引擎策略决策 → Prompt 组装 → 对话导师生成 → WebSocket 回传</div>
+</div>
+
+<h3>1.2 分步说明</h3>
+
+<div class="timeline">
+  <div class="timeline-step sync">
+    <div class="timeline-label">步骤 1：音频采集 + WebSocket 传输 <span class="tag tag-sync">主线</span></div>
+    <div class="timeline-body">用户麦克风持续采集音频帧（PCM/Opus 编码），通过 WebSocket 分片传输至 Hono 后端。客户端 VAD（语音活动检测）判断人声起止，同时负责 barge_in 信令发送。</div>
+  </div>
+
+  <div class="timeline-step sync">
+    <div class="timeline-label">步骤 2：ASR 流式转录 <span class="tag tag-sync">主线</span> <span class="good">边说边出</span></div>
+    <div class="timeline-body">
+      每 80-120ms 推送 interim transcript（中间结果）。大段停顿 (≥800ms) 时推送 Finalized text（最终结果，不再变更）。<br/>
+      <strong>Demo：</strong>Deepgram Nova-3 (multilingual) | <strong>Prod：</strong>阿里云 FunASR / 科大讯飞<br/>
+      <strong>v3.0：</strong>ASR 流同时被主线和超前判断线共享消费。
+    </div>
+  </div>
+
+  <div class="timeline-step sync">
+    <div class="timeline-label">步骤 3：大段停顿 → 文本锁定 (Finalized) <span class="tag tag-sync">主线</span></div>
+    <div class="timeline-body">
+      停顿 ≥ 800ms → 给该句打上 Finalized 标签：<br/>
+      • ASR 结果已确定，不再变更<br/>
+      • 可安全进入后续分析链路<br/>
+      • 避免半句内容反复触发下游逻辑<br/>
+      <strong>v3.0：移除了三阶段停顿监测，仅保留大段停顿 (≥800ms) 作为主线触发条件。</strong>
+    </div>
+  </div>
+
+  <div class="timeline-step sync">
+    <div class="timeline-label">步骤 4：双评估器并行 <span class="tag tag-sync">主线</span> <span class="medium">瓶颈 ~500ms</span></div>
+    <div class="timeline-body">
+      <strong>文本评估器 (LLM)：</strong>语法/用词错误检测，最多 5 个，300-500ms<br/>
+      <strong>发音评估器 (Azure Speech)：</strong>accuracy / fluency / completeness / prosody + 音素级错误，200-500ms<br/>
+      两者互不依赖，同时运行。总延迟 = max(文本, 发音) ≈ 500ms。
+    </div>
+  </div>
+
+  <div class="timeline-step sync">
+    <div class="timeline-label">步骤 5：教学引擎 — 策略决策 <span class="tag tag-sync">主线</span> <span class="medium">~150ms</span></div>
+    <div class="timeline-body">
+      <strong>v3.0 新增。</strong>独立 LLM 决策层，接收评估结果 + Redis Agenda + 对话历史，选择本轮教学策略并生成结构化 JSON：<br/>
+      • <strong>回答问题</strong>：用户提问或求助<br/>
+      • <strong>主动纠错</strong>：评估器发现错误 + 适合当前阶段<br/>
+      • <strong>表达升级</strong>：表达正确但不够地道<br/>
+      • <strong>追问引导</strong>：用户表达简短 / Agenda 需要深化<br/>
+      策略 JSON 同时落库 <code>teaching_decisions</code> 表（可观测性）。<br/>
+      <strong>Demo：</strong>Claude Sonnet 4.6 | <strong>Prod：</strong>DeepSeek-V4-Pro
+    </div>
+  </div>
+
+  <div class="timeline-step sync">
+    <div class="timeline-label">步骤 6：Prompt 组装 <span class="tag tag-sync">主线</span> <span class="good">&lt; 1ms</span></div>
+    <div class="timeline-body">
+      <strong>v3.0 新增。</strong>纯函数，不走 LLM。将教学引擎的策略 JSON + 场景配置 + Agenda + 对话历史组装成对话导师的完整 Prompt。<br/>
+      设计优势：Prompt 版本化管理、可观测、模板复用。
+    </div>
+  </div>
+
+  <div class="timeline-step sync">
+    <div class="timeline-label">步骤 7：对话导师生成回复 <span class="tag tag-sync">主线</span> <span class="medium">首token 200-400ms</span></div>
+    <div class="timeline-body">
+      输入：组装好的完整 Prompt（含策略指令 + 上下文）<br/>
+      <strong>v3.0 职责简化：</strong>不再自行决策教学策略（由教学引擎负责），不再自行组装 Prompt（由 Prompt 组装负责）。专注于一件事：基于给定 Prompt 生成高质量对话。<br/>
+      关键设计：绝不说 "Let me correct your grammar..."，纠正像真人一样自然融入。流式输出 token 给 TTS。<br/>
+      <strong>Demo：</strong>Claude Opus 4.8 | <strong>Prod：</strong>DeepSeek-V4-Pro
+    </div>
+  </div>
+
+  <div class="timeline-step sync">
+    <div class="timeline-label">步骤 8：安全守卫 <span class="tag tag-sync">主线</span> <span class="good">~30ms</span></div>
+    <div class="timeline-body">
+      规则检查 + LLM 兜底：幻觉/不当内容/理解混乱/话题偏离。策略 fail-open（宁放过不错杀），最多重试 2 次。
+    </div>
+  </div>
+
+  <div class="timeline-step sync">
+    <div class="timeline-label">步骤 9：TTS 流式播放 <span class="tag tag-sync">主线</span> <span class="good">首帧 ~60ms</span></div>
+    <div class="timeline-body">
+      边收 token 边合成音频，通过 WebSocket 分片推流给用户播放。<br/>
+      <strong>Demo：</strong>Cartesia Sonic 3.5 (TTFB 40ms) | <strong>Prod：</strong>阿里云 Fun-Realtime-TTS
+    </div>
+  </div>
+</div>
+
+<h3>1.3 延迟分解</h3>
+
+<div class="latency-bar">
+  <div class="lb-asr" style="width:20%">评估并行 ~500ms</div>
+  <div style="width:12%;background:#ff9800">教学引擎 ~150ms</div>
+  <div style="width:3%;background:#f39c12;font-size:10px">PA</div>
+  <div class="lb-tutor" style="width:25%">对话导师首token 200-400ms</div>
+  <div style="width:5%;background:#2ecc71;font-size:10px">Guard</div>
+  <div class="lb-tts" style="width:10%">TTS ~60ms</div>
+  <div class="lb-total" style="width:25%">总计 ~950ms</div>
+</div>
+
+<p class="note">v3.0 新增教学引擎（~150ms）和 Prompt 组装（<1ms），正常轮次总延迟从 v2.0 的 ~600-800ms 增至 ~950ms，换来策略可观测性和可调试性。</p>
+
+<p class="note">流式输出是关键：对话导师产出首个句子后 TTS 即开始播放，后续 token 继续生成不阻塞播放。否则延迟将达 2.5-4s。</p>
+
+<!-- ================================================================ -->
+<h2 id="sec-2">2 超前判断线打断场景（CF-003 智能打断纠错）</h2>
+
+<p>v3.0 新增。<strong>超前判断线</strong>在用户说话过程中实时分析已说内容（不等待停顿），发现大问题即可打断。与主线完全独立的并行管道，不影响主线正常推进。</p>
+
+<h3>2.1 时序图（CODE_SWITCH 示例）</h3>
+
+<div class="mermaid-box">
+<div class="mermaid">
+sequenceDiagram
+    participant U as 用户
+    participant ASR as ASR 服务
+    participant PRO as 超前判断线<br/>(文本评估器)
+    participant TEng as 教学引擎
+    participant PA as Prompt 组装
+    participant CT as 对话导师
+    participant TTS as TTS 服务
+
+    Note over U,TTS: ===== 超前判断线：边听边分析 =====
+
+    U->>ASR: "I think the key point is..."
+    ASR->>PRO: 积累 1-2 个完整句子 → 触发分析
+
+    PRO->>PRO: 文本评估器分析已说内容
+    Note over PRO: 300-500ms
+
+    U->>ASR: "...性价比..."
+    ASR->>PRO: 检测到中文字符
+
+    PRO->>PRO: 判断: 中文求助 → 大问题!
+    Note over PRO: 等用户自然断点<br/>(句末/停顿 >150ms)
+
+    U->>ASR: 自然断点 (停顿 >150ms)
+
+    PRO->>TEng: 触发打断 → 传递问题描述
+    Note over TEng: 策略决策 ~150ms<br/>strategy: "主动纠错"<br/>CODE_SWITCH 教学
+
+    TEng->>PA: 策略 JSON
+    PA->>CT: assembledPrompt
+
+    CT->>CT: LLM 生成救场回复
+    Note over CT: ~200ms
+
+    CT-->>TTS: 流式输出
+    TTS-->>U: 播放打断语音
+    Note over U: "Good question! We say<br/>'value for money' —<br/>so the key point is<br/>value for money."
+
+    Note over PRO,TTS: 策略 JSON 落库 teaching_decisions 表
+
+    Note over U,TTS: ===== 主线不受影响：如果用户大段停顿 ≥800ms，主线正常走完整流程 =====
+</div>
+<div class="mermaid-caption">图 2-1：超前判断线打断 — 边听边分析 → 大问题打断 → 教学引擎策略决策 → 对话导师生成</div>
+</div>
+
+<h3>2.2 超前判断线触发与决策</h3>
+
+<div class="timeline">
+  <div class="timeline-step sync">
+    <div class="timeline-label">步骤 1：触发条件 <span class="tag tag-sync">超前判断线</span></div>
+    <div class="timeline-body">
+      每积累 <strong>1-2 个完整句子</strong>（句末标点）或每 <strong>4 秒</strong>，取先到者触发一次分析。<br/>
+      与主线共享 ASR 流，但各自独立运行，互不等待。
+    </div>
+  </div>
+
+  <div class="timeline-step sync">
+    <div class="timeline-label">步骤 2：文本评估器分析 <span class="tag tag-sync">超前判断线</span> <span class="medium">300-500ms</span></div>
+    <div class="timeline-body">
+      独立文本评估器实例分析已说内容，检测：<br/>
+      • 严重语法错误（如 "I goed to school"）<br/>
+      • 中文求助（Unicode 中文字符检测）<br/>
+      • 明显卡顿循环（反复重复同样内容）
+    </div>
+  </div>
+
+  <div class="timeline-step sync">
+    <div class="timeline-label">步骤 3：判断是否打断 <span class="tag tag-sync">超前判断线</span></div>
+    <div class="timeline-body">
+      <table>
+      <tr><th>分析结果</th><th>行为</th><th>说明</th></tr>
+      <tr><td class="bad">大问题</td><td class="bad">等自然断点打断</td><td>严重语法错误 / 中文求助 / 明显卡顿循环 → 等用户句末或停顿 >150ms 再打断</td></tr>
+      <tr><td class="good">不需要打断</td><td class="good">继续监听</td><td>无重大问题，等待下次触发</td></tr>
+      <tr><td class="medium">超时 >4s</td><td class="medium">放弃</td><td>分析超过 4 秒未返回 → 放弃本次结果，不追溯，不影响主线</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="timeline-step sync">
+    <div class="timeline-label">步骤 4：打断后 → 教学引擎 + 对话导师 <span class="tag tag-sync">主线接管</span></div>
+    <div class="timeline-body">
+      打断触发后进入主线流程：教学引擎选策略（~150ms）→ Prompt 组装（<1ms）→ 对话导师生成救场回复（~200ms）→ TTS 播放。<br/>
+      策略 JSON 落库 <code>teaching_decisions</code> 表，含 strategy、teachingInstructions、inputSnapshot 等字段。
+    </div>
+  </div>
+</div>
+
+<h3>2.3 冲突场景处理</h3>
+
+<table>
+<tr><th style="width:30%">场景</th><th>处理</th></tr>
+<tr>
+  <td>超前分析还在跑，用户突然停了（大段停顿）</td>
+  <td>主线正常走完整评估 → 回复；超前分析结果丢弃</td>
+</tr>
+<tr>
+  <td>超前分析建议打断，但用户正在流利说话</td>
+  <td>等用户下一个自然断点（句末/停顿 >150ms）再打断</td>
+</tr>
+<tr>
+  <td>超前分析超时（> 4 秒）</td>
+  <td>放弃，不影响主线</td>
+</tr>
+<tr>
+  <td>超前分析发现大问题，主线也发现同样问题</td>
+  <td>超前打断优先（更早发现），主线不再重复纠正</td>
+</tr>
+</table>
+
+<h3>2.4 策略决策示例</h3>
+
+<div class="diagram">
+示例 1: 正常表达，偶有填充词
+  用户: "I think... um... the best way is to practice more."
+  超前判断: 无重大问题 → 继续监听
+  主线 (大段停顿后): 评估 → 教学引擎选策略: 回答问题
+  回复: "That's a great point! What kind of practice do you find most helpful?"
+
+示例 2: 用户说中文求助
+  用户: "I think the key point is 性价比..."
+  超前判断: 检测到中文 → 大问题 → 打断
+  策略: 主动纠错 (CODE_SWITCH, model_first)
+  回复: "Good question! We say 'value for money' —
+         so the key point is value for money."
+
+示例 3: 表达正确但不地道
+  用户: "I went to many places last summer."
+  超前判断: 无重大问题 → 继续监听
+  主线: 评估 → 教学引擎选策略: 表达升级
+  回复: "Nice! You could also say 'I visited several tourist attractions
+         last summer.' Where was your favorite destination?"
+</div>
+
+<h3>2.5 策略落库</h3>
+
+<div class="diagram">
+teaching_decisions 表:
+  id, sessionId, roundIndex
+  strategy (回答问题/主动纠错/表达升级/追问引导)
+  teachingInstructions (JSONB)
+  targetVocabulary[]
+  correctionTarget
+  inputSnapshot (评估结果 + Agenda 快照)
+  createdAt
+
+用途: 可观测性、A/B 测试、教学策略分析、回放复盘
+</div>
+
+<p class="info">核心设计：超前判断线完全独立于主线，不影响主线正常推进。打断检测在超前判断线完成，策略决策在教学引擎完成，对话生成在对话导师完成。三层职责清晰分离。</p>
+
+<!-- ================================================================ -->
+<h2 id="sec-3">3 音频中断场景（Barge-in / CF-005）</h2>
+
+<p>AI 正在说话时用户插话。不同于超前判断线（AI 打断用户），这是<strong>用户打断 AI</strong>。v3.0 基于 WebSocket + 客户端 VAD + <code>barge_in</code> 信令实现。</p>
+
+<h3>3.1 WebSocket 连接生命周期</h3>
+
+<div class="mermaid-box">
+<div class="mermaid">
+sequenceDiagram
+    participant C as 客户端<br/>(React Native)
+    participant WS as WebSocket
+    participant S as Hono 后端
+    participant ASR as ASR 服务
+    participant Agent as Agent 处理链
+    participant TTS as TTS 服务
+
+    C->>WS: 建立 WebSocket 连接
+    WS->>S: upgrade → WebSocket handler
+
+    Note over C,TTS: ===== 音频上行（用户说话）=====
+    loop 每帧
+        C->>C: 客户端 VAD 检测
+        C->>WS: 音频分片 (PCM/Opus)
+        WS->>S: 转发音频帧
+        S->>ASR: 流式转录
+    end
+
+    Note over C,TTS: ===== 音频下行（AI 说话）=====
+    Agent->>TTS: 生成回复
+    TTS->>WS: 音频分片流式回传
+    WS->>C: 音频分片 → 流式播放
+
+    Note over C,TTS: ===== Barge-in（用户打断 AI）=====
+    C->>C: VAD 检测到用户说话
+    C->>WS: 发送 barge_in 信令
+    WS->>S: barge_in 信令
+    S->>TTS: 停止 TTS 推送
+    Note over C: 开始听取用户新输入
+</div>
+<div class="mermaid-caption">图 3-1：WebSocket 通信生命周期 — 音频上行/下行分片传输 + barge_in 信令</div>
+</div>
+
+<h3>3.2 Barge-in 决策流程</h3>
+
+<div class="mermaid-box">
+<div class="mermaid">
+graph TD
+    AI_SPEAKING["AI 正在播放 TTS<br/>WebSocket 下行中"] --> USER_SPEAK["客户端 VAD<br/>检测到用户说话"]
+    USER_SPEAK --> SIGNAL["WebSocket 发送<br/>barge_in 信令"]
+    SIGNAL --> PROGRESS{"AI 说出比例?"}
+
+    PROGRESS -->|"小于 30%"| HARD_STOP["立即停止 TTS 推送<br/>开始听取用户"]
+    PROGRESS -->|"30% - 70%"| WAIT["等 300ms"]
+    PROGRESS -->|"大于 70%"| CONTINUE["不停止，说完"]
+
+    WAIT --> CHECK{"用户还在说?"}
+    CHECK -->|"是"| HARD_STOP
+    CHECK -->|"否（简短回应）"| CONTINUE
+
+    HARD_STOP --> LISTEN["进入听取模式<br/>ASR → 超前判断线/主线 → ..."]
+    CONTINUE --> DONE["AI 说完当前句子<br/>再听取用户"]
+
+    style HARD_STOP fill:#f8d7da,stroke:#e74c3c
+    style WAIT fill:#fff3cd,stroke:#ff9800
+    style CONTINUE fill:#d4edda,stroke:#27ae60
+    style SIGNAL fill:#e3f0ff,stroke:#1565c0,stroke-width:2px
+</div>
+<div class="mermaid-caption">图 3-2：Barge-in 决策树 — 客户端 VAD + WebSocket barge_in 信令 → AI 被用户打断时的三种行为</div>
+</div>
+
+<h3>3.3 典型场景</h3>
+
+<table>
+<tr><th style="width:15%">AI 进度</th><th style="width:20%">用户行为</th><th>AI 反应</th><th>体验</th></tr>
+<tr>
+  <td class="bad">&lt; 30%</td>
+  <td>急切纠正/补充/提问</td>
+  <td>立即停止 TTS 推送，让给用户</td>
+  <td>"可以随时插话"</td>
+</tr>
+<tr>
+  <td class="medium">30-70%</td>
+  <td>简短确认 (yeah/ok)</td>
+  <td>不停止，继续说</td>
+  <td>"他在听我，但不停下"</td>
+</tr>
+<tr>
+  <td class="medium">30-70%</td>
+  <td>持续说话（新想法）</td>
+  <td>300ms 后停止 TTS 推送，让给用户</td>
+  <td>"像真人一样会退让"</td>
+</tr>
+<tr>
+  <td class="good">&gt; 70%</td>
+  <td>任何情况</td>
+  <td>不停止，说完</td>
+  <td>"不被打断的感觉"</td>
+</tr>
+</table>
+
+<h3>3.4 客户端 VAD + 回声处理</h3>
+
+<div class="diagram">
+客户端音频处理:
+  用户麦克风采集
+      │
+      ├─ VAD (语音活动检测):
+      │   Web Audio API 实现
+      │   判断当前帧是"语音"还是"静音"
+      │   → 触发 barge_in 信令
+      │
+      ├─ 回声处理:
+      │   MVP: 建议用户戴耳机（WebSocket 无原生 AEC）
+      │   Prod: WebRTC 原生 AEC
+      │
+      └─ 分片编码 → WebSocket 发送
+</div>
+
+<p class="warning"><strong>AEC（回声消除）必须到位：</strong>AI 的 TTS 输出会被用户麦克风重新采集。MVP 阶段建议用户戴耳机规避回声问题。Prod 迁移到 WebRTC 后获得原生 AEC 支持。</p>
+
+<h3>3.5 WebSocket vs WebRTC 部署策略</h3>
+
+<table>
+<tr><th style="width:15%">环境</th><th style="width:20%">方案</th><th>说明</th></tr>
+<tr>
+  <td><span class="green-tag">MVP</span></td>
+  <td><strong>WebSocket</strong></td>
+  <td>实现简单，验证教学逻辑优先。客户端 VAD + barge_in 信令实现打断。戴耳机规避回声。</td>
+</tr>
+<tr>
+  <td><span class="yellow-tag">Prod</span></td>
+  <td><strong>WebRTC</strong> (LiveKit / 腾讯 TRTC)</td>
+  <td>原生 AEC + 真双工 + 低延迟 (~50ms)。Agent 逻辑不变。</td>
+</tr>
+</table>
+
+<!-- ================================================================ -->
+<h2 id="sec-4">4 教学策略师（异步旁路）</h2>
+
+<p>教学策略师<strong>完全不在请求链上</strong>，像定时巡检一样周期运行。</p>
+
+<h3>4.1 完整时序</h3>
+
+<div class="mermaid-box">
+<div class="mermaid">
+sequenceDiagram
+    participant ROUND as 对话轮次
+    participant TEng as 教学引擎
+    participant CT as 对话导师
+    participant DB as PostgreSQL
+    participant TS as 教学策略师
+    participant REDIS as Redis
+
+    Note over ROUND,REDIS: ===== 第 1-5 轮：策略师不运行 =====
+
+    loop 每轮
+        TEng->>REDIS: 读取 Agenda (activeFocus)
+        TEng->>TEng: 策略决策 → 策略 JSON
+        CT->>CT: 基于组装 Prompt 生成回复
+        CT->>DB: 写入对话记录
+    end
+
+    Note over ROUND,REDIS: ===== 第 5 轮结束后：触发策略师 =====
+
+    TS->>DB: 读取完整对话历史
+    TS->>TS: 读取 State (近5轮评分+错误)
+    TS->>REDIS: 读取当前 Agenda
+
+    TS->>TS: 规则计算: 进度/疲劳度/覆盖度
+    TS->>TS: LLM: activeFocus选择 + shouldWrapup判断
+
+    TS->>REDIS: 写入新 Agenda
+    Note over REDIS: 更新 activeFocus<br/>更新 difficultyDelta<br/>更新 correctionFrequency
+
+    Note over ROUND,REDIS: ===== 第 6 轮起：新 Agenda 生效 =====
+
+    loop 每轮
+        TEng->>REDIS: 教学引擎读取新 Agenda
+        TEng->>TEng: 策略决策时参考 activeFocus
+        CT->>CT: 基于组装好的 Prompt 生成回复
+    end
+</div>
+<div class="mermaid-caption">图 4-1：教学策略师异步周期 — 写入 Redis，教学引擎下次决策时自然读取</div>
+</div>
+
+<h3>4.2 为什么放在旁路</h3>
+
+<table>
+<tr><th style="width:20%">放在主线（每轮）</th><th style="width:20%">放在旁路（每5-8轮）</th></tr>
+<tr>
+  <td class="bad">每轮增加 300-500ms LLM 延迟</td>
+  <td class="good">零额外延迟</td>
+</tr>
+<tr>
+  <td class="bad">用户等待时间从 1s → 1.5s</td>
+  <td class="good">用户感知不变（~1s）</td>
+</tr>
+<tr>
+  <td>教学方向实时更新</td>
+  <td>教学方向有几轮滞后</td>
+</tr>
+<tr>
+  <td>LLM 成本每轮都花</td>
+  <td class="good">LLM 成本降低 80%+</td>
+</tr>
+</table>
+
+<p class="note">教学方向（教什么词汇、难度微调）不像纠错那样需要实时反应，5-8 轮的窗口内不会剧烈变化。<strong>用策略滞后换取低延迟和低成本，是合理的取舍。</strong></p>
+
+<h3>4.3 触发条件</h3>
+
+<div class="diagram">
+满足任一条件即触发:
+  ├─ 距上次运行已过 5-8 轮
+  ├─ 当前阶段覆盖度 > phase.coverageWeight
+  ├─ 用户疲劳指标持续攀升 (fatigue > 0.7)
+  └─ 会话时长接近目标 (如 15 分钟)
+</div>
+
+<!-- ================================================================ -->
+<h2 id="sec-5">5 会话生命周期</h2>
+
+<div class="mermaid-box">
+<div class="mermaid">
+stateDiagram-v2
+    [*] --> Init: 用户进入场景
+
+    Init --> Warmup: AI 主动开场白
+    Warmup --> Core: 2-3轮暖身完成
+    Core --> Core: 对话循环 (N 轮)
+    Core --> Wrapup: 教学策略师<br/>判定结束
+    Wrapup --> Report: AI 总结 + 反馈
+    Report --> [*]: 会话结束
+
+    state Init {
+        [*] --> CreateSession: 创建 session (PG)
+        CreateSession --> LoadProfile: 加载用户档案 (PG)
+        LoadProfile --> GenAgenda: 教学策略师<br/>生成初始 Agenda → Redis
+        GenAgenda --> OpeningLine: 对话导师生成开场白 → TTS
+    }
+
+    state Core {
+        [*] --> TurnInput: 用户说话 (WebSocket)
+        TurnInput --> Proactive: 超前判断线 (并行)
+        TurnInput --> MainLine: 大段停顿 ≥800ms
+        Proactive --> MainLine: 打断 → 教学引擎
+        MainLine --> TurnInput: 教学引擎 → 对话导师 → TTS → 下一轮
+    }
+
+    state Report {
+        [*] --> PronReport: 发音分析
+        PronReport --> GramReport: 语法词汇分析
+        GramReport --> Suggestion: 下次练习建议
+        Suggestion --> [*]
+    }
+</div>
+<div class="mermaid-caption">图 5-1：会话生命周期状态图 — Init → Warmup → Core (双线架构) → Wrapup → Report</div>
+</div>
+
+<h3>5.1 各阶段 Agent 行为差异</h3>
+
+<table>
+<tr><th style="width:8%">阶段</th><th style="width:8%">轮次</th><th style="width:12%">超前判断线</th><th>主线（教学引擎 + 对话导师）</th><th>教学策略师</th></tr>
+<tr>
+  <td class="good">Warmup</td>
+  <td>1-3</td>
+  <td>宽松模式，不打断</td>
+  <td>简单问候/闲聊，教学引擎选宽松策略</td>
+  <td>生成初始 Agenda</td>
+</tr>
+<tr>
+  <td class="medium">Core</td>
+  <td>4-N</td>
+  <td>正常模式（每1-2句/4s分析 + CODE_SWITCH 检测）</td>
+  <td>教学引擎选策略 → Prompt 组装 → 对话导师练中带教</td>
+  <td>每5-8轮更新 Agenda</td>
+</tr>
+<tr>
+  <td>Wrapup</td>
+  <td>最后 2-3</td>
+  <td>仅大问题打断</td>
+  <td>教学引擎选宽松策略，自然收尾</td>
+  <td>触发 shouldWrapup</td>
+</tr>
+</table>
+
+<!-- ================================================================ -->
+<h2 id="sec-6">6 数据存储读写全景</h2>
+
+<h3>6.1 每个环节的读写操作</h3>
+
+<table>
+<tr><th style="width:18%">环节</th><th style="width:18%">读</th><th style="width:18%">写</th><th>说明</th></tr>
+<tr>
+  <td>ASR</td>
+  <td>—</td>
+  <td>—</td>
+  <td>纯流式处理，不读写存储。流同时被主线和超前判断线共享</td>
+</tr>
+<tr>
+  <td>超前判断线</td>
+  <td>ASR interim 流</td>
+  <td>内存（分析状态）</td>
+  <td>每 1-2 句 / 4s 触发文本评估器，4s 超时放弃</td>
+</tr>
+<tr>
+  <td>文本评估器</td>
+  <td>—</td>
+  <td>State（grammarErrors）</td>
+  <td>主线和超前判断线共用，按需触发</td>
+</tr>
+<tr>
+  <td>发音评估器</td>
+  <td>—</td>
+  <td>State（pronunciationScores）</td>
+  <td>仅主线使用，大段停顿后与文本评估器并行</td>
+</tr>
+<tr>
+  <td>教学引擎</td>
+  <td><strong>Redis Agenda</strong> + State（评估结果 + 对话历史）</td>
+  <td>State（策略 JSON）+ <strong>PG teaching_decisions</strong></td>
+  <td>v3.0 新增，LLM 策略决策，~150ms</td>
+</tr>
+<tr>
+  <td>Prompt 组装</td>
+  <td>State（策略 JSON）+ 场景配置 + Agenda + 对话历史</td>
+  <td>State（assembledPrompt）</td>
+  <td>纯函数，<1ms</td>
+</tr>
+<tr>
+  <td>对话导师</td>
+  <td>State（assembledPrompt）</td>
+  <td>State（aiResponse）</td>
+  <td>接收组装好的 Prompt，专注生成高质量对话</td>
+</tr>
+<tr>
+  <td>安全守卫</td>
+  <td>State（aiResponse）</td>
+  <td>State（guardVerdict）</td>
+  <td>纯 State 操作</td>
+</tr>
+<tr>
+  <td>教学策略师</td>
+  <td><strong>PG</strong>（完整对话历史）+ <strong>State</strong>（评分/错误） + <strong>Redis</strong>（当前 Agenda）</td>
+  <td><strong>Redis</strong>（新 Agenda）</td>
+  <td>唯一同时访问 PG + Redis + State 的 Agent</td>
+</tr>
+<tr>
+  <td>TTS</td>
+  <td>—</td>
+  <td>—</td>
+  <td>纯流式播放，通过 WebSocket 分片回传</td>
+</tr>
+</table>
+
+<h3>6.2 存储分层</h3>
+
+<table>
+<tr><th style="width:18%">存储</th><th style="width:12%">延迟</th><th>用途</th><th>写入者</th><th>读取者</th></tr>
+<tr>
+  <td><strong>内存 State</strong></td>
+  <td class="good">&lt; 1ms</td>
+  <td>当前会话运行态（对话历史、评分累积、评估结果、策略 JSON、assembledPrompt）</td>
+  <td>所有同步/异步 Agent</td>
+  <td>教学引擎、Prompt 组装、对话导师、超前判断线</td>
+</tr>
+<tr>
+  <td><strong>Redis</strong></td>
+  <td class="good">&lt; 1ms</td>
+  <td>教学议程（activeFocus、difficultyDelta、correctionFrequency）</td>
+  <td>教学策略师（每5-8轮）</td>
+  <td>教学引擎（每轮决策时读取）</td>
+</tr>
+<tr>
+  <td><strong>PostgreSQL</strong><br/>(Checkpointer)</td>
+  <td>10-30ms</td>
+  <td>LangGraph State 快照（断点恢复）</td>
+  <td>LangGraph（自动，每轮）</td>
+  <td>LangGraph（重连时）</td>
+</tr>
+<tr>
+  <td><strong>PostgreSQL</strong><br/>(teaching_decisions)</td>
+  <td>10-30ms</td>
+  <td>教学引擎策略决策记录（策略 JSON + 输入快照）</td>
+  <td>教学引擎（每轮写）</td>
+  <td>可观测性 / A/B 测试 / 回放复盘</td>
+</tr>
+<tr>
+  <td><strong>PostgreSQL</strong><br/>(业务表)</td>
+  <td>10-30ms</td>
+  <td>完整对话历史、发音评分、语法错误、用户档案</td>
+  <td>会话结束批量写入</td>
+  <td>教学策略师、Report</td>
+</tr>
+</table>
+
+<h3>6.3 数据流全景图</h3>
+
+<div class="mermaid-box">
+<div class="mermaid">
+flowchart TB
+    subgraph Input["输入"]
+        MIC["用户语音"]
+    end
+
+    subgraph Proactive["超前判断线（并行）"]
+        direction LR
+        PRO_TE["文本评估器<br/>(独立实例)"]
+        PRO_JUDGE{"判断打断"}
+    end
+
+    subgraph Main["主线"]
+        direction TB
+        ASR_N["ASR 流式转录"]
+        LOCK_N["文本锁定<br/>Finalized"]
+        subgraph Parallel["并行评估层"]
+            direction LR
+            TE_N["文本评估器"]
+            PE_N["发音评估器"]
+        end
+        subgraph TeachingPipeline["教学管线"]
+            direction LR
+            TENG["教学引擎<br/>策略决策"]
+            PA_N["Prompt 组装"]
+            CT_N["对话导师"]
+        end
+        G_N["安全守卫"]
+        TTS_N["TTS 播放"]
+    end
+
+    subgraph Storage["存储"]
+        STATE["内存 State<br/>session级"]
+        REDIS["Redis<br/>Agenda"]
+        PG_C["PG Checkpointer<br/>State快照"]
+        PG_TD["PG teaching_decisions<br/>策略落库"]
+        PG_B["PG 业务表<br/>历史/评分/档案"]
+    end
+
+    subgraph Aside["旁路异步"]
+        TS_N["教学策略师<br/>每5-8轮"]
+    end
+
+    MIC -->|"WebSocket"| ASR_N
+    ASR_N -->|"共享 ASR 流"| PRO_TE
+    PRO_TE --> PRO_JUDGE
+    PRO_JUDGE -->|"大问题打断"| TENG
+    ASR_N -->|"大段停顿 ≥800ms"| LOCK_N
+    LOCK_N --> TE_N
+    LOCK_N --> PE_N
+    TE_N -->|"grammarErrors"| TENG
+    PE_N -->|"pronScores"| TENG
+    TENG -->|"策略 JSON"| PA_N
+    PA_N -->|"assembledPrompt"| CT_N
+    CT_N --> G_N
+    G_N --> TTS_N
+    TTS_N -->|"WebSocket 分片"| MIC
+
+    TENG -->|"每轮读 activeFocus"| REDIS
+    TENG -->|"策略落库"| PG_TD
+    CT_N -->|"写对话历史"| PG_B
+    CT_N -->|"写对话 state"| STATE
+
+    TS_N -->|"读历史+评分"| PG_B
+    TS_N -->|"读当前Agenda"| REDIS
+    TS_N -->|"写新Agenda"| REDIS
+
+    PG_C -.->|"自动checkpoint"| STATE
+
+    style Main fill:#e3f0ff,stroke:#1565c0,stroke-width:2px
+    style Proactive fill:#fce4ec,stroke:#e91e63,stroke-width:2px,stroke-dasharray:5 5
+    style Parallel fill:#fff8e1,stroke:#ff9800,stroke-width:1px,stroke-dasharray:5 5
+    style TeachingPipeline fill:#e8f5e9,stroke:#27ae60,stroke-width:1px
+    style Aside fill:#f3e5f5,stroke:#9b59b6,stroke-width:1px
+    style Storage fill:#f8f9fa,stroke:#999,stroke-width:1px
+    style REDIS fill:#fff3cd,stroke:#ff9800,stroke-width:2px
+    style STATE fill:#e3f0ff,stroke:#1565c0,stroke-width:2px
+    style PG_TD fill:#fff3cd,stroke:#ff9800,stroke-width:1px
+    style CT_N fill:#e3f0ff,stroke:#1565c0,stroke-width:2px
+    style TENG fill:#fff3cd,stroke:#ff9800,stroke-width:2px
+    style PRO_TE fill:#fce4ec,stroke:#e91e63,stroke-width:1px
+    style PRO_JUDGE fill:#fce4ec,stroke:#e91e63,stroke-width:1px
+</div>
+<div class="mermaid-caption">图 6-1：数据流全景 — 超前判断线（并行分析）+ 主线（双评估器 → 教学引擎 → Prompt 组装 → 对话导师）+ 旁路策略 + 存储分层（含 teaching_decisions）</div>
+</div>
+
+<div class="footer">
+  完整数据流文档 v3.0 | yuxi.chen | 2026-06-06<br/>
+  配套架构设计文档见 mvp-docs/architecture.html
+</div>
+
+</div><!-- /main-content -->
+</div><!-- /page-container -->
+
+<script>
+(function() {
+  const nav = document.querySelector('#toc-sidebar nav');
+  const links = nav.querySelectorAll('a');
+  const sections = [];
+  links.forEach(a => {
+    const id = a.getAttribute('href').slice(1);
+    const el = document.getElementById(id);
+    if (el) sections.push({ el, a });
+  });
+
+  function updateActive() {
+    let current = sections[0];
+    sections.forEach(s => {
+      if (s.el.getBoundingClientRect().top <= 100) current = s;
+    });
+    links.forEach(a => a.classList.remove('active'));
+    if (current) current.a.classList.add('active');
+  }
+
+  window.addEventListener('scroll', updateActive, { passive: true });
+  updateActive();
+})();
+</script>
+
+</body>
+</html>

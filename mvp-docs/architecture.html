@@ -1,0 +1,1935 @@
+c<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>英语语音陪练 MVP — 技术架构设计 v3.0</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js" crossorigin="anonymous"></script>
+<script>
+mermaid.initialize({
+  startOnLoad: true,
+  theme: 'base',
+  themeVariables: {
+    primaryColor: '#e3f0ff',
+    primaryBorderColor: '#1565c0',
+    primaryTextColor: '#333',
+    lineColor: '#1565c0',
+    fontSize: '14px'
+  },
+  securityLevel: 'loose'
+});
+</script>
+<style>
+/* ========== 核心布局 ========== */
+:root { --sidebar-w: 240px; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: #333; background: #fff; margin: 0; padding: 0;
+  display: flex; justify-content: center;
+}
+.page-container {
+  display: flex; max-width: 1400px; width: 100%; position: relative;
+}
+
+/* ========== 左侧目录栏 ========== */
+#toc-sidebar {
+  position: sticky; top: 0; width: var(--sidebar-w);
+  flex-shrink: 0; background: #f5f5f5;
+  height: 100vh; max-height: 100vh;
+  display: flex; flex-direction: column;
+  border-right: 1px solid #e0e0e0;
+  padding: 0 12px; z-index: 100;
+  box-shadow: 1px 0 4px rgba(0,0,0,0.04);
+  overflow: hidden;
+}
+.sidebar-logo {
+  display: flex; align-items: center; gap: 10px;
+  padding: 16px 8px; border-bottom: 1px solid #e0e0e0;
+  flex-shrink: 0;
+}
+.sidebar-logo .logo-icon { font-size: 28px; }
+.sidebar-logo .logo-word { font-family: 'Segoe UI', sans-serif; font-size: 16px; font-weight: 700; color: #1565c0; }
+.sidebar-logo .logo-sub { font-size: 11px; color: #999; display: block; margin-top: 2px; }
+
+#toc-sidebar nav {
+  flex: 1; overflow-y: auto; padding: 8px 0;
+  scrollbar-width: thin; scrollbar-color: #ccc #f5f5f5;
+}
+#toc-sidebar nav::-webkit-scrollbar { width: 6px; }
+#toc-sidebar nav::-webkit-scrollbar-track { background: #f5f5f5; }
+#toc-sidebar nav::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+#toc-sidebar nav::-webkit-scrollbar-thumb:hover { background: #aaa; }
+
+#toc-sidebar nav a {
+  display: block; font-size: 14px; color: #666;
+  text-decoration: none; padding: 5px 8px;
+  border-radius: 4px; margin-bottom: 2px;
+  transition: all 0.15s; border-left: 3px solid transparent;
+}
+#toc-sidebar nav a:hover { background: #f0f4ff; color: #1565c0; }
+#toc-sidebar nav a.active { background: #e3f0ff; color: #1565c0; font-weight: 600; border-left-color: #1565c0; }
+#toc-sidebar nav a .toc-num { display: inline-block; width: 22px; font-weight: 600; color: #1565c0; }
+#toc-sidebar nav a.toc-h3 { padding-left: 22px; font-size: 13px; }
+
+.sidebar-footer {
+  padding: 12px 0; font-size: 12px; color: #999;
+  border-top: 1px solid #e0e0e0; text-align: center;
+  flex-shrink: 0;
+}
+
+/* ========== 右侧主内容区 ========== */
+#main-content {
+  flex: 1; padding: 20px 40px; max-width: 1100px;
+}
+
+/* ========== 标题样式 ========== */
+h1 { text-align: center; color: #1565c0; font-size: 24px; margin-bottom: 6px; }
+h2 { color: #1565c0; border-bottom: 2px solid #1565c0; padding-bottom: 4px; margin-top: 32px; scroll-margin-top: 20px; font-size: 18px; }
+h3 { color: #333; margin-top: 20px; scroll-margin-top: 20px; font-size: 16px; }
+h4 { color: #666; margin-top: 15px; font-size: 15px; }
+
+.meta { text-align: center; color: #666; font-size: 14px; margin-bottom: 20px; }
+
+/* ========== 表格样式 ========== */
+table {
+  width: 100%; border-collapse: collapse; background: white;
+  border-radius: 6px; overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin: 12px 0;
+}
+th { background: #1565c0; color: white; padding: 8px 10px; text-align: left; font-size: 14px; }
+td { padding: 6px 10px; border-bottom: 1px solid #eee; font-size: 14px; vertical-align: top; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: #f8f9fa; }
+
+/* ========== 状态标签 ========== */
+.good { color: #27ae60; font-weight: bold; }
+.medium { color: #f39c12; font-weight: bold; }
+.bad { color: #e74c3c; font-weight: bold; }
+.highlight { background: #fff3cd; padding: 2px 5px; border-radius: 3px; }
+
+/* ========== 颜色标记 ========== */
+.red-tag { background: #f8d7da; color: #c0392b; padding: 1px 6px; border-radius: 3px; font-size: 12px; font-weight: 600; }
+.yellow-tag { background: #fff3cd; color: #b8860b; padding: 1px 6px; border-radius: 3px; font-size: 12px; font-weight: 600; }
+.green-tag { background: #d4edda; color: #27ae60; padding: 1px 6px; border-radius: 3px; font-size: 12px; font-weight: 600; }
+.blue-tag { background: #e3f0ff; color: #1565c0; padding: 1px 6px; border-radius: 3px; font-size: 12px; font-weight: 600; }
+
+/* ========== 提示框 ========== */
+.note { background: #d4edda; border-left: 3px solid #4caf50; padding: 8px 12px; margin: 10px 0; font-size: 14px; border-radius: 0 4px 4px 0; }
+.warning { background: #fff3cd; border-left: 3px solid #ff9800; padding: 8px 12px; margin: 10px 0; font-size: 14px; border-radius: 0 4px 4px 0; }
+.error { background: #f8d7da; border-left: 3px solid #e74c3c; padding: 8px 12px; margin: 10px 0; font-size: 14px; border-radius: 0 4px 4px 0; }
+.info { background: #e3f0ff; border-left: 3px solid #1565c0; padding: 8px 12px; margin: 10px 0; font-size: 14px; border-radius: 0 4px 4px 0; }
+
+/* ========== 代码块 ========== */
+pre { background: #2c3e50; color: #ecf0f1; padding: 12px; border-radius: 5px; overflow-x: auto; font-size: 13px; }
+code { background: #f8f9fa; padding: 2px 5px; border-radius: 3px; font-family: 'Courier New', monospace; font-size: 13px; }
+
+/* ========== 图表框 ========== */
+.diagram { background: #f8f9fa; border: 1px solid #dee2e6; padding: 12px; margin: 12px 0; font-family: 'Courier New', monospace; white-space: pre; overflow-x: auto; font-size: 13px; border-radius: 4px; }
+
+/* ========== Mermaid 图表容器 ========== */
+.mermaid-box { background: #fff; border: 1px solid #dee2e6; padding: 16px; margin: 16px 0; border-radius: 6px; text-align: center; }
+.mermaid-box .mermaid-caption { font-size: 13px; color: #999; margin-top: 8px; }
+
+/* ========== 卡片网格 ========== */
+.card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 12px 0; }
+.card { border: 1px solid #dee2e6; border-radius: 6px; padding: 14px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+.card h4 { margin: 0 0 8px 0; color: #1565c0; font-size: 15px; }
+.card p { margin: 0; font-size: 13px; color: #666; line-height: 1.5; }
+
+/* ========== 对比列 ========== */
+.compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 12px 0; }
+.compare-col { border: 1px solid #dee2e6; border-radius: 6px; padding: 14px; }
+.compare-col h4 { margin: 0 0 8px 0; font-size: 15px; }
+.compare-col.demo { border-top: 3px solid #27ae60; }
+.compare-col.prod { border-top: 3px solid #1565c0; }
+
+/* ========== 页脚 ========== */
+.footer { text-align: center; color: #999; font-size: 13px; margin-top: 30px; padding: 10px; border-top: 1px solid #e0e0e0; }
+
+/* ========== 打印样式 ========== */
+@media print {
+  #toc-sidebar { display: none; }
+  #main-content { max-width: 100%; padding: 0; }
+}
+
+/* ========== 响应式 ========== */
+@media (max-width: 768px) {
+  .page-container { flex-direction: column; }
+  #toc-sidebar { position: relative; width: 100%; height: auto; max-height: 300px; }
+  #main-content { padding: 12px 16px; }
+  .compare-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="page-container">
+
+<!-- ========== 左侧目录栏 ========== -->
+<div id="toc-sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🎙️</div>
+    <div>
+      <div class="logo-word">英语语音陪练 MVP</div>
+      <div class="logo-sub">技术架构设计文档</div>
+    </div>
+  </div>
+  <nav>
+    <a href="#sec-1"><span class="toc-num">1</span>产品定义</a>
+    <a href="#sec-1-1" class="toc-h3">1.1 产品定位</a>
+    <a href="#sec-1-2" class="toc-h3">1.2 核心功能</a>
+    <a href="#sec-1-3" class="toc-h3">1.3 双版本策略</a>
+
+    <a href="#sec-2"><span class="toc-num">2</span>技术栈选型</a>
+    <a href="#sec-2-1" class="toc-h3">2.1 整体选型</a>
+    <a href="#sec-2-2" class="toc-h3">2.2 通信层选型</a>
+
+    <a href="#sec-3"><span class="toc-num">3</span>Agent 编排架构</a>
+    <a href="#sec-3-1" class="toc-h3">3.1 拓扑总览</a>
+    <a href="#sec-3-2" class="toc-h3">3.2 各 Agent 职责</a>
+    <a href="#sec-3-3" class="toc-h3">3.3 核心功能映射</a>
+    <a href="#sec-3-4" class="toc-h3">3.4 架构决策分析</a>
+
+    <a href="#sec-4"><span class="toc-num">4</span>状态与数据流</a>
+    <a href="#sec-4-1" class="toc-h3">4.1 State 结构</a>
+    <a href="#sec-4-2" class="toc-h3">4.2 数据流全景</a>
+    <a href="#sec-4-3" class="toc-h3">4.3 存储分层</a>
+
+    <a href="#sec-5"><span class="toc-num">5</span>实时性与延迟策略</a>
+    <a href="#sec-5-1" class="toc-h3">5.1 延迟预算</a>
+    <a href="#sec-5-2" class="toc-h3">5.2 核心策略</a>
+
+    <a href="#sec-6"><span class="toc-num">6</span>会话生命周期</a>
+    <a href="#sec-6-1" class="toc-h3">6.1 完整流程</a>
+    <a href="#sec-6-2" class="toc-h3">6.2 断点恢复</a>
+
+    <a href="#sec-7"><span class="toc-num">7</span>场景与教学议程</a>
+    <a href="#sec-7-1" class="toc-h3">7.1 场景结构</a>
+    <a href="#sec-7-2" class="toc-h3">7.2 教学议程模型</a>
+
+    <a href="#sec-8"><span class="toc-num">8</span>核心功能实现逻辑</a>
+    <a href="#sec-8-1" class="toc-h3">8.1 CF-001 场景化对话教学</a>
+    <a href="#sec-8-2" class="toc-h3">8.2 CF-002 口语流畅度评估</a>
+    <a href="#sec-8-3" class="toc-h3">8.3 CF-003 智能打断纠错</a>
+    <a href="#sec-8-4" class="toc-h3">8.4 CF-004 主动引导教学</a>
+    <a href="#sec-8-5" class="toc-h3">8.5 CF-005 实时语音交互</a>
+
+    <a href="#sec-9"><span class="toc-num">9</span>Model Routing</a>
+    <a href="#sec-9-1" class="toc-h3">9.1 LLM 选型</a>
+    <a href="#sec-9-2" class="toc-h3">9.2 语音服务选型</a>
+    <a href="#sec-9-3" class="toc-h3">9.3 实时语音通信</a>
+    <a href="#sec-9-4" class="toc-h3">9.4 成本分级</a>
+    <a href="#sec-9-5" class="toc-h3">9.5 模型版本参考</a>
+
+    <a href="#sec-10"><span class="toc-num">10</span>后续待确认事项</a>
+
+    <a href="#sec-rev"><span class="toc-num">修</span>修订记录</a>
+  </nav>
+  <div class="sidebar-footer">
+    <span>yuxi.chen</span> | <span>2026-06-06</span>
+  </div>
+</div>
+
+<!-- ========== 右侧主内容区 ========== -->
+<div id="main-content">
+
+<h1>英语语音陪练 MVP — 技术架构设计 v3.0</h1>
+<div class="meta">项目：ai-english-learning | 版本：v3.0 | 日期：2026-06-06 | 作者：yuxi.chen</div>
+
+<p class="info">💡 <strong>阅读说明：</strong>本文档是英语语音陪练 MVP 的技术架构设计，聚焦于架构层面的关键决策。不包含具体代码实现细节。配套的文本版架构说明见 <code>mvp-docs/architecture.md</code>。</p>
+
+<!-- ================================================================ -->
+<h2 id="sec-1">1 产品定义</h2>
+
+<h3 id="sec-1-1">1.1 产品定位</h3>
+<p>AI 驱动的<strong>全双工英语语音陪练</strong>，采用 <span class="highlight">练中带教</span> 模式——在实时对话中引导和纠错，无需独立的预习教学环节。模拟真人外教的教学方式，AI 主动发起话题、适时打断纠错、自然融入教学内容。</p>
+
+<div class="card-grid">
+  <div class="card">
+    <h4>🎯 目标用户</h4>
+    <p>留学备考群体（雅思/托福口语）<br/>成人日常英语（旅游/社交场景）</p>
+  </div>
+  <div class="card">
+    <h4>💬 教学方式</h4>
+    <p>练中带教 — 对话中实时引导纠错<br/>无独立预习环节</p>
+  </div>
+  <div class="card">
+    <h4>🎤 语音交互</h4>
+    <p>WebSocket (MVP) / WebRTC (Prod)<br/>用户和 AI 可同时听/说</p>
+  </div>
+  <div class="card">
+    <h4>📱 最终形态</h4>
+    <p>APP（React Native）<br/>先 Web MVP 验证，再迁移</p>
+  </div>
+</div>
+
+<h3 id="sec-1-2">1.2 核心功能</h3>
+
+<table>
+<tr><th style="width:10%">编号</th><th style="width:22%">核心功能</th><th style="width:10%">优先级</th><th>说明</th></tr>
+<tr>
+  <td>CF-001</td>
+  <td>场景化对话教学</td>
+  <td class="good">P0</td>
+  <td>2-3 个生活场景 + 2-3 个雅思/托福高频口语场景，完整对话教学流程</td>
+</tr>
+<tr>
+  <td>CF-002</td>
+  <td>口语流畅度评估</td>
+  <td class="good">P0</td>
+  <td>对用户口语流利程度（准确度、流利度、完整度、韵律）评分 + 具体提升建议</td>
+</tr>
+<tr>
+  <td>CF-003</td>
+  <td>智能打断纠错</td>
+  <td class="good">P0</td>
+  <td>模拟真人外教节奏，在用户完成完整段落或卡顿时自然插入纠错，<strong>非每句打断</strong></td>
+</tr>
+<tr>
+  <td>CF-004</td>
+  <td>主动引导教学</td>
+  <td class="good">P0</td>
+  <td>AI 主动发起话题、管理对话节奏，不被动等待用户提问</td>
+</tr>
+<tr>
+  <td>CF-005</td>
+  <td>全双工语音交互</td>
+  <td class="good">P0</td>
+  <td>用户和 AI 可同时听/说，类似真人面对面聊天，支持智能音频中断处理</td>
+</tr>
+</table>
+
+<h3 id="sec-1-3">1.3 双版本策略</h3>
+
+<div class="compare-grid">
+  <div class="compare-col demo">
+    <h4>🟢 Demo 版 — 展示推广</h4>
+    <p><strong>目标：</strong>效果优先，成本不敏感</p>
+    <p><strong>模型策略：</strong>全球最强模型组合</p>
+    <p><strong>场景：</strong>投资人演示、用户内测、路演</p>
+  </div>
+  <div class="compare-col prod">
+    <h4>🔵 Prod 版 — 上线运营</h4>
+    <p><strong>目标：</strong>中国大陆合规 + 成本可控</p>
+    <p><strong>模型策略：</strong>国产合规模型 + Adapter 切换</p>
+    <p><strong>核心底线：</strong>影响核心体验的部分绝不克扣成本</p>
+  </div>
+</div>
+
+<!-- ================================================================ -->
+<h2 id="sec-2">2 技术栈选型</h2>
+
+<h3 id="sec-2-1">2.1 整体选型</h3>
+
+<table>
+<tr><th style="width:15%">层级</th><th style="width:20%">选型</th><th>说明</th></tr>
+<tr>
+  <td>前端</td>
+  <td><strong>React Native (Expo)</strong></td>
+  <td>一套代码出 Web + iOS + Android。MVP 阶段先做 Web，Expo 支持 Web target 直接发布</td>
+</tr>
+<tr>
+  <td>后端框架</td>
+  <td><strong>Hono</strong> (Node.js runtime)</td>
+  <td>轻量路由，原生 WebSocket 支持，MVP 友好。规模化后用独立库补能力</td>
+</tr>
+<tr>
+  <td>Agent 编排</td>
+  <td><strong>LangGraph</strong> (TypeScript)</td>
+  <td>状态图编排，原生 checkpointing（断点恢复），流式支持，MIT 开源</td>
+</tr>
+<tr>
+  <td>语音通道</td>
+  <td><strong>WebSocket</strong> (MVP) / <strong>WebRTC</strong> (Prod)</td>
+  <td>MVP: WebSocket 分片传输，验证教学逻辑优先；Prod: WebRTC (LiveKit) 真双工 + 原生 AEC</td>
+</tr>
+<tr>
+  <td>数据库</td>
+  <td><strong>PostgreSQL + Drizzle ORM</strong></td>
+  <td>会话记录、发音评分、语法错误、用户档案</td>
+</tr>
+<tr>
+  <td>缓存</td>
+  <td><strong>Redis</strong></td>
+  <td>教学议程（Teaching Agenda）高频读写、会话元信息</td>
+</tr>
+</table>
+
+<h3 id="sec-2-2">2.2 通信层选型：WebSocket vs WebRTC</h3>
+
+<p><strong>MVP 选择 WebSocket，Prod 演进为 WebRTC。</strong></p>
+
+<table>
+<tr><th style="width:20%">能力</th><th style="width:30%">WebSocket (MVP)</th><th style="width:30%">WebRTC (Prod)</th></tr>
+<tr>
+  <td>用户打断 AI</td>
+  <td class="good">✅ 客户端 VAD + <code>barge_in</code> 信令</td>
+  <td class="good">✅ 原生支持</td>
+</tr>
+<tr>
+  <td>回声消除 (AEC)</td>
+  <td class="medium">⚠️ 客户端 Web Audio API（建议戴耳机）</td>
+  <td class="good">✅ 浏览器原生</td>
+</tr>
+<tr>
+  <td>全双工同时说</td>
+  <td class="medium">⚠️ 可以但回声问题</td>
+  <td class="good">✅ 原生支持</td>
+</tr>
+<tr>
+  <td>音频延迟</td>
+  <td>~100-300ms</td>
+  <td class="good">~50ms</td>
+</tr>
+<tr>
+  <td>工程复杂度</td>
+  <td class="good">低（标准协议）</td>
+  <td class="bad">高（需 LiveKit/自建 SFU）</td>
+</tr>
+</table>
+
+<p><strong>选择理由：</strong></p>
+<ul>
+  <li>MVP 阶段验证教学逻辑比验证通信协议更重要</li>
+  <li>豆包对外 API 也是 WebSocket（已验证可行）</li>
+  <li>用户戴耳机即可规避大部分回声问题</li>
+  <li>演进路径清晰：WebSocket → WebRTC，Agent 逻辑不变</li>
+</ul>
+
+<div class="diagram">
+客户端 ←→ WebSocket ←→ 服务端
+  │                        │
+  ├─ 音频上行 (分片传输)    ├─ ASR 流式转录
+  ├─ 音频下行 (分片接收)    ├─ Agent 处理链
+  ├─ barge_in 信令          ├─ TTS 流式回传
+  └─ 客户端 VAD             └─ 中断控制
+</div>
+
+<div class="mermaid-box">
+<div class="mermaid">
+graph LR
+    A["Web MVP<br/>WebSocket 验证"] --> B["APP<br/>React Native"]
+    B --> C["Prod<br/>WebRTC (LiveKit)"]
+    C --> D["按需<br/>微信小程序"]
+    style A fill:#e3f0ff,stroke:#1565c0,stroke-width:2px
+    style B fill:#d4edda,stroke:#27ae60,stroke-width:2px
+    style C fill:#fff3cd,stroke:#ff9800,stroke-width:2px
+    style D fill:#f5f5f5,stroke:#999,stroke-width:1px,stroke-dasharray: 5 5
+</div>
+<div class="mermaid-caption">图：产品演进路径 — Web MVP (WebSocket) 先行验证，Prod 升级 WebRTC，按需扩展小程序</div>
+</div>
+
+<p class="warning">⚠️ <strong>注意：</strong>微信小程序对 WebRTC 支持受限，音频处理 API 不完整。MVP 阶段不做小程序，Web 验证完产品后再评估。</p>
+
+<!-- ================================================================ -->
+<h2 id="sec-3">3 Agent 编排架构</h2>
+
+<h3 id="sec-3-1">3.1 拓扑总览</h3>
+
+<div class="mermaid-box">
+<div class="mermaid">
+graph TB
+    subgraph Aside["教学策略层 (旁路异步)"]
+        TS["🎯 教学策略师<br/><small>话题管理 · 每5-8轮</small>"]
+        AGENDA["📋 Redis Agenda<br/><small>教学议程 · 高频读写</small>"]
+    end
+
+    subgraph Input["输入层"]
+        WS["🔌 WebSocket 分片传输"]
+        ASR["🎤 流式 ASR<br/><small>边说边出文本</small>"]
+    end
+
+    subgraph ProactiveLine["超前判断线（实时分析，完全并行）"]
+        PA["📝 文本评估器<br/><small>每1-2句/4s · 300-500ms</small>"]
+        PD["🎯 打断判断<br/><small>大问题→打断 · 超时→放弃</small>"]
+    end
+
+    subgraph MainLine["主线（正常推进）"]
+        direction TB
+        LOCK["🔒 文本锁定<br/><small>大段停顿≥800ms → Finalized</small>"]
+
+        subgraph Eval["评估层 (并行)"]
+            PE["🔊 发音评估器<br/><small>Azure 200-500ms</small>"]
+            TE["📝 文本评估器<br/><small>LLM 300-500ms</small>"]
+        end
+
+        TEng["🧠 教学引擎<br/><small>LLM ~150ms · 策略JSON</small>"]
+        PAssembly["📦 Prompt 组装<br/><small>纯函数 &lt;1ms</small>"]
+        CA["💬 对话导师<br/><small>LLM 200-400ms · 流式生成</small>"]
+        GRD["🛡️ 安全守卫<br/><small>规则+LLM</small>"]
+    end
+
+    subgraph Output["输出层"]
+        TTS["🔈 TTS 语音输出"]
+    end
+
+    WS --> ASR
+    ASR -->|"共享 ASR 流"| ProactiveLine
+    ASR --> LOCK
+    LOCK --> PE
+    LOCK --> TE
+    PE -->|"发音评分"| TEng
+    TE -->|"语法/用词错误"| TEng
+    TEng -->|"策略 JSON"| PAssembly
+    PAssembly -->|"完整 Prompt"| CA
+    CA --> GRD
+    GRD -->|"pass"| TTS
+
+    PA -->|"分析结果"| PD
+    PD -->|"大问题→打断"| TEng
+
+    TS -.->|"更新议程"| AGENDA
+    AGENDA -.->|"注入上下文"| TEng
+    CA -.->|"对话记录"| TS
+
+    style PA fill:#e8f5e9,stroke:#4caf50,stroke-width:2px
+    style PD fill:#fce4ec,stroke:#e91e63,stroke-width:2px
+    style TEng fill:#fff3cd,stroke:#ff9800,stroke-width:2px
+    style PAssembly fill:#e3f0ff,stroke:#1565c0,stroke-width:1px
+    style CA fill:#e3f0ff,stroke:#1565c0,stroke-width:2px
+    style TS fill:#fff3cd,stroke:#ff9800,stroke-width:2px
+    style LOCK fill:#f5f5f5,stroke:#999,stroke-width:2px
+    style PE fill:#fff3cd,stroke:#ff9800,stroke-width:1px
+    style TE fill:#fff3cd,stroke:#ff9800,stroke-width:1px
+    style AGENDA fill:#f5f5f5,stroke:#999,stroke-width:1px,stroke-dasharray:3 3
+    style ProactiveLine fill:#f3e5f5,stroke:#9c27b0,stroke-width:2px,stroke-dasharray:5 5
+    style MainLine fill:#fafafa,stroke:#333,stroke-width:1px
+</div>
+<div class="mermaid-caption">图：Agent 编排拓扑 v3.0 — 双线架构（超前判断线 + 主线）+ 教学引擎三段式（策略决策→Prompt组装→对话生成）</div>
+</div>
+
+<p class="note">✅ <strong>设计原则：</strong>v3.0 采用双线架构——超前判断线与主线完全独立并行。超前判断线在用户说话过程中实时分析，仅大问题才打断；主线等待大段停顿后走完整评估→策略→生成链路。超前判断不影响主线推进。</p>
+
+<p class="info">💡 <strong>主线组件流水线：</strong>评估器 (并行) → 教学引擎 → Prompt 组装 → 对话导师 → 安全守卫 → TTS<br/>
+<strong>Agent 总数：</strong>6 个 (文本评估器 + 发音评估器 + 教学引擎 + 对话导师 + 安全守卫 + 教学策略师旁路)</p>
+
+<h3 id="sec-3-2">3.2 各 Agent 职责详解</h3>
+
+<h4>3.2.1 超前判断线（Proactive Analysis Line）— 实时打断检测 <span class="red-tag">v3.0 新增</span></h4>
+
+<p>v3.0 新增。与主线完全独立的并行管道，在用户说话过程中实时分析，发现大问题即可打断。</p>
+
+<table>
+<tr><th style="width:15%">维度</th><th>说明</th></tr>
+<tr><td><strong>职责</strong></td><td>在用户说话过程中实时分析已说内容，发现大问题则打断</td></tr>
+<tr><td><strong>触发频率</strong></td><td>每积累 1-2 个完整句子（句末标点）或每 4 秒，取先到者</td></tr>
+<tr><td><strong>分析组件</strong></td><td>文本评估器（独立实例）</td></tr>
+<tr><td><strong>超时</strong></td><td>分析超过 4 秒未返回 → 放弃本次结果，不追溯</td></tr>
+<tr><td><strong>打断条件</strong></td><td>大问题（严重语法错误 / 中文求助 / 明显卡顿循环）</td></tr>
+</table>
+
+<p><strong>核心约束：超前判断不能影响主线推进。</strong></p>
+
+<p><strong>三条保障规则：</strong></p>
+
+<table>
+<tr><th style="width:18%">规则</th><th>说明</th></tr>
+<tr><td><span class="red-tag">完全并行</span></td><td>超前判断线和主线共享 ASR 流，但各自独立运行，互不等待</td></tr>
+<tr><td><span class="yellow-tag">可选打断</span></td><td>超前判断线只能"建议"打断，不能"阻止"主线推进</td></tr>
+<tr><td><span class="green-tag">超时放弃</span></td><td>分析超过 4 秒未返回 → 放弃，不影响主线</td></tr>
+</table>
+
+<p><strong>冲突场景处理：</strong></p>
+
+<table>
+<tr><th style="width:35%">场景</th><th>处理</th></tr>
+<tr><td>超前分析还在跑，用户突然停了（大段停顿）</td><td>主线正常走完整评估 → 回复；超前分析结果丢弃</td></tr>
+<tr><td>超前分析建议打断，但用户正在流利说话</td><td>等用户下一个自然断点（句末/停顿 &gt;150ms）再打断</td></tr>
+<tr><td>超前分析超时（&gt; 4 秒）</td><td>放弃，不影响主线</td></tr>
+<tr><td>超前分析发现大问题，主线也发现同样问题</td><td>超前打断优先（更早发现），主线不再重复纠正</td></tr>
+</table>
+
+<h4>3.2.2 文本评估器（Text Evaluator）— 语法与用词分析</h4>
+
+<p>检测用户文本中的语法错误、用词不当、表达不地道等问题。</p>
+
+<table>
+<tr><th style="width:15%">维度</th><th>说明</th></tr>
+<tr><td><strong>职责</strong></td><td>检测语法和用词错误，提供结构化反馈</td></tr>
+<tr><td><strong>运行方式</strong></td><td>主线和超前判断线共用，按需触发</td></tr>
+<tr><td><strong>模型</strong></td><td>Demo: GPT-5.5 Instant / Prod: DeepSeek-V4-Flash</td></tr>
+<tr><td><strong>延迟</strong></td><td>300-500ms</td></tr>
+<tr><td><strong>输出</strong></td><td>最多 5 个语法错误 + 中文解释 + 纠正建议</td></tr>
+</table>
+
+<p><strong>触发时机：</strong></p>
+<ul>
+  <li><strong>主线</strong>：大段停顿（≥800ms）后，与发音评估器并行运行</li>
+  <li><strong>超前判断线</strong>：每 1-2 句或 4 秒触发一次，分析当前已说内容</li>
+</ul>
+
+<h4>3.2.3 发音评估器（Pronunciation Evaluator）— 发音准确度分析</h4>
+
+<p>基于音频评估发音准确度、流利度、韵律。</p>
+
+<table>
+<tr><th style="width:15%">维度</th><th>说明</th></tr>
+<tr><td><strong>职责</strong></td><td>评估发音准确度/流利度/韵律</td></tr>
+<tr><td><strong>运行方式</strong></td><td>仅主线使用，大段停顿后与文本评估器并行</td></tr>
+<tr><td><strong>服务</strong></td><td>Demo: Azure Speech API / Prod: 阿里云语音评测 或 驰声</td></tr>
+<tr><td><strong>延迟</strong></td><td>200-500ms</td></tr>
+<tr><td><strong>输出</strong></td><td>结构化评分 + 音素级错误列表</td></tr>
+</table>
+
+<div class="diagram">
+  ASR final ─┬→ 发音评估器 (Azure Speech, 200-500ms)  ─┐
+              └→ 文本评估器 (LLM, 300-500ms)           ─┤
+                                                       │
+                                           教学引擎接收全部结果
+                                                       ↓
+  瓶颈: 取两者最慢 (~500ms)，而非串行叠加
+</div>
+
+<h4>3.2.4 教学引擎（Teaching Engine）— 策略决策核心 <span class="red-tag">v3.0 新增</span></h4>
+
+<p>v3.0 新增。在评估器和对话导师之间插入一个独立的 LLM 决策层，负责选择本轮教学策略。</p>
+
+<table>
+<tr><th style="width:15%">维度</th><th>说明</th></tr>
+<tr><td><strong>职责</strong></td><td>基于评估结果和 Agenda，选择教学策略并生成结构化指令</td></tr>
+<tr><td><strong>运行方式</strong></td><td>主线中，评估器完成后运行</td></tr>
+<tr><td><strong>模型</strong></td><td>Demo: Claude Sonnet 4.6 / Prod: DeepSeek-V4-Pro</td></tr>
+<tr><td><strong>延迟</strong></td><td>~150ms</td></tr>
+<tr><td><strong>输出</strong></td><td>策略 JSON</td></tr>
+</table>
+
+<p><strong>四种教学策略（MVP）：</strong></p>
+
+<table>
+<tr><th style="width:15%">策略</th><th style="width:30%">触发条件</th><th>示例</th></tr>
+<tr><td><span class="green-tag">回答问题</span></td><td>用户提问或求助</td><td>用户问 "How do you say X?"</td></tr>
+<tr><td><span class="yellow-tag">主动纠错</span></td><td>评估器发现错误 + 适合当前阶段</td><td>用户说 "I goed to school" → 纠正为 "went"</td></tr>
+<tr><td><span class="blue-tag">表达升级</span></td><td>表达正确但不够地道</td><td>"I like it" → "I'm really into it"</td></tr>
+<tr><td><span class="red-tag">追问引导</span></td><td>用户表达简短/Agenda 需要深化</td><td>"What made that trip special?"</td></tr>
+</table>
+
+<p class="note">✅ 长期可扩展：角色扮演、词汇复习、句型练习、场景切换等——策略字段设计为字符串枚举，新增策略只需加选项。</p>
+
+<p><strong>策略 JSON 输出格式：</strong></p>
+
+<pre>{
+  "strategy": "expression_upgrade",
+  "reasoning": "用户表达正确但不够地道，Agenda 要求练习 travel 词汇",
+  "teachingInstructions": [
+    "肯定用户的原意",
+    "给出更地道版本: 'I went to many places' → 'I visited several tourist attractions'",
+    "自然使用 itinerary 这个词"
+  ],
+  "targetVocabulary": ["itinerary"],
+  "targetGrammar": null,
+  "correctionTarget": null,
+  "shouldAskFollowUp": true,
+  "followUpTopic": "Ask about their favorite destination"
+}</pre>
+
+<p class="info">💡 <strong>为什么用 LLM 而不是规则？</strong>策略选择是多维度的语义判断（评估结果 + Agenda + 历史 + 阶段），规则写不全所有组合情况。LLM 可以输出结构化 JSON，延迟 ~150ms 可接受。</p>
+
+<h4>3.2.5 Prompt 组装（Prompt Assembly）— 上下文构建 <span class="red-tag">v3.0 新增</span></h4>
+
+<p>v3.0 新增。纯函数，不走 LLM，将教学引擎的策略指令组装成完整 Prompt。</p>
+
+<table>
+<tr><th style="width:15%">维度</th><th>说明</th></tr>
+<tr><td><strong>职责</strong></td><td>将策略 JSON + 上下文组装成对话导师的完整 Prompt</td></tr>
+<tr><td><strong>运行方式</strong></td><td>纯函数，&lt;1ms</td></tr>
+<tr><td><strong>输入</strong></td><td>策略 JSON + 场景配置 + Agenda + 对话历史</td></tr>
+<tr><td><strong>输出</strong></td><td>完整 Prompt 字符串</td></tr>
+</table>
+
+<p><strong>Prompt 模板结构：</strong></p>
+
+<pre>## System
+你是 {scenario.role}，CEFR 级别 {agenda.cefrLevel}
+教学风格：{scenario.style}
+
+## Strategy
+本轮策略：{strategy.strategy}
+教学指令：
+{strategy.teachingInstructions}
+
+目标词汇：{strategy.targetVocabulary}
+纠正目标：{strategy.correctionTarget}
+
+## Context
+对话历史：
+{conversationHistory}
+
+Agenda 焦点：{agenda.activeFocus}
+
+## Response
+根据上述策略生成回复。</pre>
+
+<p><strong>设计优势：</strong></p>
+<ul>
+  <li><strong>Prompt 版本化管理</strong>：模板可以 A/B 测试</li>
+  <li><strong>可观测</strong>：每次调用的完整 Prompt 可以落库</li>
+  <li><strong>模板复用</strong>：不同策略用同一个模板骨架</li>
+</ul>
+
+<h4>3.2.6 对话导师（Conversation Tutor）— 对话生成核心 <span class="red-tag">关键Agent</span></h4>
+
+<p>接收组装好的 Prompt，生成自然流畅的对话回复。</p>
+
+<table>
+<tr><th style="width:15%">维度</th><th>说明</th></tr>
+<tr><td><strong>职责</strong></td><td>基于组装好的 Prompt 生成对话回复</td></tr>
+<tr><td><strong>运行方式</strong></td><td>主线中，Prompt 组装完成后运行</td></tr>
+<tr><td><strong>Demo 模型</strong></td><td>Claude Opus 4.8 — 对话自然度 + 长程推理最强</td></tr>
+<tr><td><strong>Prod 模型</strong></td><td>DeepSeek-V4-Pro — 国产对话天花板，1M 上下文</td></tr>
+<tr><td><strong>延迟预算</strong></td><td>流式首 token 200-400ms</td></tr>
+</table>
+
+<p><strong>v3.0 职责简化：</strong></p>
+<ul>
+  <li>不再自行决策教学策略（由教学引擎负责）</li>
+  <li>不再自行组装 Prompt（由 Prompt 组装负责）</li>
+  <li>专注于一件事：基于给定 Prompt 生成高质量对话</li>
+</ul>
+
+<p class="warning">⚠️ <strong>关键设计：</strong>绝不说 "Let me correct your grammar..." 这类机械纠正话术。纠正必须像真实外教一样自然融入对话中。</p>
+
+<h4>3.2.7 教学策略师（Teaching Strategist）— 主动引导核心 <span class="red-tag">关键Agent</span></h4>
+
+<p>异步运行，管理话题节奏和教学议程。</p>
+
+<table>
+<tr><th style="width:15%">维度</th><th>说明</th></tr>
+<tr><td><strong>职责</strong></td><td>管理话题节奏，主动推送教学点，评估是否该收尾</td></tr>
+<tr><td><strong>运行频率</strong></td><td>异步，每 5-8 轮或检测到阶段转换时机</td></tr>
+<tr><td><strong>模型</strong></td><td>Demo: Claude Opus 4.8 / Prod: DeepSeek-V4-Pro</td></tr>
+</table>
+
+<table>
+<tr><th style="width:18%">决策维度</th><th style="width:20%">实现方式</th><th>说明</th></tr>
+<tr><td>进度 / 疲劳度 / 覆盖度</td><td><span class="blue-tag">纯规则</span></td><td>不需要 LLM，直接计算</td></tr>
+<tr><td>当前教学焦点选择</td><td><span class="green-tag">LLM</span></td><td>结构化输出（词汇/语法/功能目标）</td></tr>
+<tr><td>是否该收尾</td><td><span class="yellow-tag">LLM + 规则阈值兜底</span></td><td>LLM 建议，硬阈值防止不合理续命</td></tr>
+<tr><td>难度微调 (-0.2 ~ +0.2)</td><td><span class="blue-tag">纯规则</span></td><td>基于近 5 轮评分趋势线性映射</td></tr>
+</table>
+
+<h4>3.2.8 安全守卫（Guard）— 安全检查</h4>
+
+<p>最后一道防线，检查对话导师输出是否安全合规。</p>
+
+<table>
+<tr><th style="width:15%">维度</th><th>说明</th></tr>
+<tr><td><strong>策略</strong></td><td><span class="blue-tag">规则为主</span> + LLM 兜底</td></tr>
+<tr><td><strong>模型</strong></td><td>Demo: GPT-5.5 Instant / Prod: GLM-4.7-Flash（免费）</td></tr>
+<tr><td><strong>检查项</strong></td><td>幻觉、不当内容、理解混乱、语言不匹配、话题偏离</td></tr>
+</table>
+
+<h4>3.2.9 CODE_SWITCH 处理（母语插入检测）</h4>
+
+<p>超前判断线检测用户借用母语（中文）表达的场景。这不是错误，而是<strong>最佳的教学时机</strong>——用户主动暴露了自己的词汇缺口。</p>
+
+<h4>检测方式</h4>
+
+<div class="diagram">
+超前判断线 — 文本评估器 LLM 分析:
+  transcript 包含 Unicode 一-鿿 (中文字符)
+    ├─ 中文 &lt; 10 字 → CODE_SWITCH (minor, 单个词/短语不会说)
+    └─ 中文 ≥ 10 字 → CODE_SWITCH (major, 整句切回中文)
+  → 大问题 → 触发打断
+
+对话导师 — 接收教学引擎策略后生成回复:
+  教学引擎输出 strategy = "主动纠错" + teachingInstructions 包含:
+    - chinesePhrase: 用户说的中文原文
+    - intendedMeaningEn: 想表达的英文含义
+    - naturalEnglish: 地道的英文表达
+    - cefrMatchedEnglish: 匹配当前级别的简化版
+    - teachingApproach:
+        "quick_swap"        → 简单词，直接给词就过 (A2-B1)
+        "model_first"       → 示范后用一遍，自然巩固 (B1-B2)
+        "explain_then_model" → 先解释再示范 (B2-C1，文化词/成语)
+</div>
+
+<h4>三种教学策略</h4>
+
+<table>
+<tr><th style="width:18%">策略</th><th style="width:22%">适用场景</th><th style="width:12%">用户压力</th><th>示例</th></tr>
+<tr><td><span class="green-tag">quick_swap</span></td><td>简单词汇缺口，A2-B1</td><td>低 — 给词就过</td><td>"纠结" → "torn"</td></tr>
+<tr><td><span class="yellow-tag">model_first</span></td><td>地道表达/短语，B1-B2</td><td>中 — 示范后自然重复</td><td>"性价比" → "value for money"</td></tr>
+<tr><td><span class="blue-tag">explain_then_model</span></td><td>文化词/成语，B2-C1</td><td>中等 — 先理解再学习</td><td>"骑虎难下" → "between a rock and a hard place"</td></tr>
+</table>
+
+<p class="info">💡 <strong>对 ASR 的依赖：</strong>ASR 需支持中英混合识别（Demo: Deepgram Nova-3 multilingual 模式；Prod: 阿里云/讯飞原生支持）。</p>
+
+<p class="warning">⚠️ <strong>关键设计原则：</strong>绝不否定用户使用母语（"Please speak English"）。把母语插入视为珍贵的教学信号，用户肯说、敢说比说对更重要。</p>
+
+<h3 id="sec-3-3">3.3 核心功能映射</h3>
+
+<table>
+<tr><th style="width:20%">核心功能</th><th style="width:25%">主要负责 Agent</th><th>实现方式</th></tr>
+<tr>
+  <td class="good">练中带教</td>
+  <td>教学引擎 + 对话导师 + 教学策略师</td>
+  <td>教学引擎选策略，Prompt 组装注入指令，对话导师生成回复</td>
+</tr>
+<tr>
+  <td class="good">流畅度评估</td>
+  <td>文本评估器 + 发音评估器</td>
+  <td>主线大段停顿后并行运行，会话结束汇总报告</td>
+</tr>
+<tr>
+  <td class="good">智能打断纠错</td>
+  <td><strong>超前判断线 + 文本评估器 + 教学引擎 + 对话导师</strong></td>
+  <td>超前判断线边听边分析 → 大问题打断 → 教学引擎选策略 → 对话导师纠正</td>
+</tr>
+<tr>
+  <td class="good">主动引导</td>
+  <td><strong>教学策略师</strong></td>
+  <td>管理话题节奏，主动推送话题转换和新教学点</td>
+</tr>
+</table>
+
+<h3 id="sec-3-4">3.4 架构决策：为什么选择多 Agent Pipeline 而非单 LLM</h3>
+
+<p><strong>当前"多 Agent"的实质</strong> — 并非学术界那种多 Agent 协作（多个 LLM 互相辩论/投票）。实际每轮的 LLM 调用分布如下：</p>
+
+<table>
+<tr><th style="width:20%">组件</th><th style="width:10%">是否 LLM</th><th style="width:12%">每轮调用</th><th>说明</th></tr>
+<tr><td>超前判断线</td><td>规则 + LLM</td><td>每 1-2 句 / 4s</td><td>规则触发 + 文本评估器 LLM</td></tr>
+<tr><td>发音评估器</td><td>API</td><td>1 次</td><td>Azure Speech，非 LLM</td></tr>
+<tr><td>文本评估器</td><td>LLM</td><td>1 次</td><td>轻量模型即可</td></tr>
+<tr><td>教学引擎</td><td>LLM</td><td>1 次</td><td>~150ms，策略决策</td></tr>
+<tr><td>对话导师</td><td>LLM</td><td>1 次</td><td>核心，需最强模型</td></tr>
+<tr><td>安全守卫</td><td>规则 + LLM</td><td>0-1 次</td><td>免费模型兜底</td></tr>
+<tr><td>教学策略师</td><td>LLM</td><td>每 5-8 轮 1 次</td><td>异步，不阻塞</td></tr>
+</table>
+
+<p><strong>本质上是一个 pipeline，每轮 3 次 LLM 调用</strong>（文本评估 + 教学引擎 + 对话生成），外加一个低频率的异步教学策略师。</p>
+
+<p><strong>对照核心约束对比：</strong></p>
+
+<table>
+<tr><th style="width:22%">维度</th><th style="width:30%">多 Agent Pipeline</th><th style="width:30%">RAG + 单 LLM</th></tr>
+<tr><td><strong>延迟</strong></td><td>评估器并行 ~500ms + 教学引擎 ~150ms</td><td>LLM 先评估再生成，串行 ~500-800ms</td></tr>
+<tr><td><strong>总延迟</strong></td><td><strong>~950ms</strong></td><td>~700-1000ms</td></tr>
+<tr><td><strong>模型成本</strong></td><td>分级用模型：评估用 Flash，对话用 Opus</td><td><strong>全用最贵模型</strong></td></tr>
+<tr><td><strong>迭代维护</strong></td><td>改评估逻辑不影响对话质量</td><td>改评估提示可能意外影响对话风格</td></tr>
+<tr><td><strong>调试定位</strong></td><td>可定位到具体 Agent</td><td>黑盒，分不清哪个环节出问题</td></tr>
+<tr><td><strong>策略可观测</strong></td><td>教学引擎输出策略 JSON 可落库</td><td>策略混在生成文本中，无法观测</td></tr>
+</table>
+
+<p class="note">✅ <strong>三个决定性因素：</strong>1) 延迟是语音场景的第一指标，评估并行化省下的 200-300ms 对对话自然度有可感知影响；2) 成本分级是规模化前提，1000 并发时 Flash vs Opus 成本相差 ~100 倍；3) 策略可观测性——教学引擎的策略 JSON 落库后可做 A/B 测试和教学策略分析。</p>
+
+<!-- ================================================================ -->
+<h2 id="sec-4">4 状态与数据流</h2>
+
+<h3 id="sec-4-1">4.1 LangGraph State 结构</h3>
+
+<div class="diagram">
+┌─ Turn Input ─────────────────────────────────┐
+│ transcriptText, isFinal, roundIndex           │
+├─ Evaluation (评估器并行输出) ──────────────────┤
+│ textEvaluationResult (语法错误 + 纠正建议)      │
+│ pronunciationScores[] (accuracy/fluency/...)  │
+├─ Teaching Engine (教学引擎输出) ──────────────┤
+│ strategy (回答问题/主动纠错/表达升级/追问引导)   │
+│ teachingInstructions[] (JSONB)                │
+│ targetVocabulary[]                            │
+│ correctionTarget                              │
+├─ Prompt Assembly ────────────────────────────┤
+│ assembledPrompt (完整 Prompt 字符串)           │
+├─ Conversation (对话导师输出) ─────────────────┤
+│ conversationHistory[] (最近 20 轮 sliding)    │
+│ aiResponse (最终回复文本)                     │
+│ corrections[] (本轮实际纠正内容)              │
+├─ Guard ──────────────────────────────────────┤
+│ guardRetries, guardVerdict                    │
+├─ Session Meta ───────────────────────────────┤
+│ sessionId, userId, scenario, cefrLevel        │
+│ sessionPhase (warmup/core/wrapup)             │
+├─ Teaching Context ───────────────────────────┤
+│ currentAgenda (Redis 的快照引用)               │
+└──────────────────────────────────────────────┘
+</div>
+
+<h3 id="sec-4-2">4.2 数据流全景</h3>
+
+<div class="mermaid-box">
+<div class="mermaid">
+flowchart TB
+    subgraph Input["每轮输入"]
+        ASR_OUT["ASR 流式转录<br/>(WebSocket 分片)"]
+    end
+
+    subgraph Proactive["超前判断线（完全独立并行管道）"]
+        PA_TRIGGER["每 1-2 句 或 每 4 秒 触发"]
+        PA_EVAL["文本评估器<br/>分析已说内容"]
+        PA_DECISION["判断是否打断<br/>大问题→打断<br/>不需要→继续<br/>超时→放弃"]
+    end
+
+    subgraph MainFlow["主线（正常推进）"]
+        LOCK["文本锁定<br/>大段停顿≥800ms<br/>Finalized"]
+
+        subgraph Eval["评估层 (并行 ~500ms)"]
+            TE_S["文本评估器<br/>LLM 300-500ms"]
+            PE_S["发音评估器<br/>API 200-500ms"]
+        end
+
+        TENG["教学引擎<br/>LLM ~150ms<br/>策略决策"]
+        PASSMB["Prompt 组装<br/>函数 &lt;1ms"]
+        CA_S["对话导师<br/>LLM ~300ms 首token"]
+        GRD_S["安全守卫"]
+        TTS_S["TTS<br/>WebSocket 回传"]
+    end
+
+    subgraph External["外部存储"]
+        DB["PostgreSQL<br/>teaching_decisions<br/>recordings, learner_profiles"]
+        REDIS["Redis<br/>Agenda"]
+    end
+
+    subgraph Async["异步旁路 (每5-8轮)"]
+        TS_S["教学策略师<br/>更新议程"]
+    end
+
+    ASR_OUT -->|"共享 ASR 流"| Proactive
+    ASR_OUT --> LOCK
+    LOCK --> TE_S
+    LOCK --> PE_S
+    TE_S --> TENG
+    PE_S --> TENG
+    TENG --> PASSMB
+    PASSMB --> CA_S
+    CA_S --> GRD_S
+    GRD_S --> TTS_S
+
+    PA_TRIGGER --> PA_EVAL
+    PA_EVAL --> PA_DECISION
+    PA_DECISION -->|"大问题→打断"| TENG
+
+    TENG -.->|"策略 JSON 落库"| DB
+    REDIS -->|"读取 agenda"| TENG
+    TS_S -->|"写入 agenda"| REDIS
+    DB -->|"读取长程历史"| TS_S
+
+    style PA_TRIGGER fill:#e8f5e9,stroke:#4caf50
+    style PA_EVAL fill:#e8f5e9,stroke:#4caf50
+    style PA_DECISION fill:#fce4ec,stroke:#e91e63
+    style TENG fill:#fff3cd,stroke:#ff9800,stroke-width:2px
+    style PASSMB fill:#e3f0ff,stroke:#1565c0
+    style CA_S fill:#e3f0ff,stroke:#1565c0,stroke-width:2px
+    style LOCK fill:#f5f5f5,stroke:#999,stroke-width:2px
+    style TS_S fill:#fff3cd,stroke:#ff9800
+    style Proactive fill:#f3e5f5,stroke:#9c27b0,stroke-dasharray:5 5
+</div>
+<div class="mermaid-caption">图：数据流全景 v3.0 — 双线架构（超前判断线 + 主线）+ 教学引擎三段式</div>
+</div>
+
+<div class="diagram">
+存储:
+  - LangGraph State → PG (checkpointer, 自动)
+  - 完整对话历史 → PG (recordings 表)
+  - Teaching Agenda → Redis (高频读写)
+  - 策略决策 → PG (teaching_decisions 表)
+  - Learner Profile → PG (会话结束后更新)
+</div>
+
+<h3 id="sec-4-3">4.3 存储分层</h3>
+
+<table>
+<tr><th style="width:25%">数据</th><th style="width:15%">存储位置</th><th style="width:18%">读写频率</th><th>说明</th></tr>
+<tr><td>LangGraph State</td><td>PG (Checkpointer)</td><td>每轮 checkpoint</td><td>断点恢复，自动管理</td></tr>
+<tr><td>对话历史 (最近 20 轮)</td><td>State 内存</td><td>每轮读写</td><td>上下文窗口，不持久化</td></tr>
+<tr><td>对话历史 (完整)</td><td>PG recordings</td><td>每轮写入</td><td>Teaching Strategist 长程分析</td></tr>
+<tr><td class="highlight">Teaching Agenda</td><td class="highlight">Redis</td><td class="highlight">5-8轮写 / 每轮读</td><td>高频、低延迟要求</td></tr>
+<tr><td>发音评分</td><td>State 累加</td><td>每轮累加</td><td>会话结束批量写入 PG</td></tr>
+<tr><td>语法错误</td><td>State 累加</td><td>每轮累加</td><td>会话结束批量写入 PG</td></tr>
+<tr><td class="highlight">策略决策</td><td class="highlight">PG teaching_decisions</td><td class="highlight">每轮写</td><td>教学引擎策略 JSON 落库</td></tr>
+<tr><td>用户档案</td><td>PG learner_profiles</td><td>会话结束写</td><td>知识状态持久化</td></tr>
+</table>
+
+<p class="info">💡 <strong>设计要点：</strong>引入 Redis 是因为教学议程需要高频读写（每轮读 + 每5-8轮写），不适合走 PostgreSQL。Redis 同时作为未来会话级缓存的基础设施预备。</p>
+
+<!-- ================================================================ -->
+<h2 id="sec-5">5 实时性与延迟策略</h2>
+
+<h3 id="sec-5-1">5.1 延迟预算</h3>
+
+<p>v3.0 新增教学引擎（~150ms）和 Prompt 组装（&lt;1ms），正常轮次总延迟从 ~800ms 增至 ~950ms，换来策略可观测性和可调试性。</p>
+
+<h4>中断场景（超前判断线触发打断）</h4>
+
+<div class="diagram">
+用户说话过程中，超前判断线每 1-2 句 或 每 4 秒 触发:
+    │
+    ├─ 文本评估器分析已说内容                      300-500ms
+    ├─ 判断是否打断 (大问题 → 打断)
+    ├─ 等用户自然断点 (句末/停顿 >150ms)           ~150-500ms
+    ├─ 教学引擎选策略                              ~150ms
+    ├─ Prompt 组装                                 < 1ms
+    ├─ 对话导师生成救场文本                         ~200ms
+    ├─ TTS 首帧 (Cartesia Sonic 3.5)               40-50ms
+    │
+    └─ 用户听到 AI 打断语音                        ~1-2s
+</div>
+
+<h4>正常轮次（大段停顿后，评估→策略→生成→回复）</h4>
+
+<table>
+<tr><th style="width:20%">阶段</th><th style="width:15%">延迟</th><th style="width:20%">示例服务</th><th>说明</th></tr>
+<tr><td>文本评估器 (LLM)</td><td>300-500ms</td><td>GPT-5.5 Instant / DeepSeek-V4-Flash</td><td>语法检测</td></tr>
+<tr><td>发音评估器 (Azure Speech)</td><td>200-500ms</td><td>Azure Speech</td><td>两者并行，取最慢者 ~500ms</td></tr>
+<tr><td>教学引擎 (LLM)</td><td>~150ms</td><td>Claude Sonnet 4.6 / DeepSeek-V4-Pro</td><td>策略决策，串行叠加</td></tr>
+<tr><td>Prompt 组装 (函数)</td><td class="good">&lt; 1ms</td><td>纯函数</td><td>模板拼接</td></tr>
+<tr><td>对话导师 首 token</td><td>200-400ms</td><td>Claude Opus / DeepSeek</td><td><strong>流式输出</strong></td></tr>
+<tr><td>TTS 首帧</td><td>100-200ms</td><td>Cartesia / 阿里云 Fun-TTS</td><td>边生成边播放</td></tr>
+<tr><td style="background:#d4edda;"><strong>用户感知首帧延迟</strong></td><td style="background:#d4edda;"><strong>~950ms</strong></td><td></td><td style="background:#d4edda;">✅ 相比 v2.0 (~600-800ms) 多了 ~150ms，换来策略可观测性</td></tr>
+</table>
+
+<h3 id="sec-5-2">5.2 五个核心策略</h3>
+
+<h4>策略 1：流式输出 + TTS 边生成边播放 <span class="red-tag">关键</span></h4>
+<div class="diagram">
+  对话导师 产出 token
+      │
+      ├─ token → 攒够一个句子 → TTS stream → 首帧到用户
+      │
+      └─ 继续生成后续 token（不阻塞 TTS 播放）
+</div>
+<p>用户感知延迟从 <span class="bad">2.5-4s</span> → 压缩到 <span class="good">~1.0s</span></p>
+
+<h4>策略 2：评估并行化</h4>
+<p>文本评估器 + 发音评估器两者并行运行，都只需 finalized transcript。教学引擎接收全部结果后做策略决策。</p>
+<div class="diagram">
+  ASR final ─┬→ 文本评估器 ────→ textEvaluation ─┐
+              └→ 发音评估器 ────→ pronScores      ─┤
+                                                  ↓
+                                             教学引擎决策
+                                                  ↓
+                                             Prompt 组装
+                                                  ↓
+                                             对话导师生成
+
+  瓶颈是评估器两者中最慢的（~500ms）+ 教学引擎（~150ms），而非评估器之和。
+</div>
+
+<h4>策略 3：超前判断线（实时打断）<span class="red-tag">v3.0 新增</span></h4>
+<p>不同于被动等待用户结束说话，超前判断线在用户说话过程中就开始分析：</p>
+<div class="diagram">
+  ASR interim 持续产出文本
+      │
+      ├─ 触发条件: 积累 1-2 个完整句子 或 距上次分析 4 秒
+      │
+      ├─ 文本评估器分析已说内容
+      │
+      ├─ 大问题 (严重语法错误/中文求助/卡顿循环)
+      │   → 等自然断点打断 → 教学引擎 → 对话导师 → TTS
+      │
+      ├─ 不需要打断 → 继续监听
+      │
+      └─ 超时 (>4s) → 放弃，不追溯
+</div>
+<p>核心约束：超前判断线完全独立于主线，不影响主线正常推进。</p>
+
+<h4>策略 4：音频中断处理（Barge-in）</h4>
+<div class="diagram">
+  AI 正在说话时用户插话:
+    ├─ AI 说完 &lt; 30%  → 立即停止，开始听取
+    ├─ AI 说完 30-70% → 等 300ms，用户还在说明停止
+    └─ AI 说完 &gt; 70%  → 不停止，说完
+</div>
+<p>客户端 VAD 检测到用户说话 → WebSocket 发 <code>barge_in</code> 信令 → 服务端停止 TTS 推送。</p>
+
+<h4>策略 5：文本锁定（Finalized）<span class="red-tag">v3.0 新增</span></h4>
+<p>当系统判断一句话说完时（大段停顿 ≥ 800ms），给该句打上 Finalized 标签：</p>
+<ul>
+  <li>ASR 结果已确定，不再变更</li>
+  <li>可安全进入后续分析链路</li>
+  <li>避免半句内容反复触发下游逻辑</li>
+</ul>
+
+<!-- ================================================================ -->
+<h2 id="sec-6">6 会话生命周期</h2>
+
+<h3 id="sec-6-1">6.1 完整流程</h3>
+
+<div class="mermaid-box">
+<div class="mermaid">
+stateDiagram-v2
+    [*] --> Init: 用户进入场景
+
+    Init --> Warmup: AI 主动发起话题
+    Warmup --> Core: 2-3轮暖身完成
+    Core --> Core: 对话循环 (N 轮)
+    Core --> Wrapup: Teaching Strategist<br/>判定结束
+    Wrapup --> Report: AI 总结 + 反馈
+    Report --> [*]: 会话结束
+
+    state Init {
+        [*] --> CreateSession: 创建 session
+        CreateSession --> LoadProfile: 加载用户档案
+        LoadProfile --> GenAgenda: Teaching Strategist<br/>生成初始 Agenda
+        GenAgenda --> OpeningLine: AI 开场白 → TTS
+    }
+
+    state Core {
+        [*] --> TurnInput: 用户说话
+        TurnInput --> DualLine: 超前判断线 + 主线
+        DualLine --> TutorResponse: 评估→策略→对话导师<br/>流式回应
+        TutorResponse --> TurnInput: 下一轮
+    }
+
+    state Wrapup {
+        [*] --> NaturalWrapup: 2-3轮自然收尾
+        NaturalWrapup --> [*]
+    }
+
+    state Report {
+        [*] --> PronReport: 发音分析
+        PronReport --> GramReport: 语法词汇分析
+        GramReport --> Suggestion: 下次练习建议
+        Suggestion --> [*]
+    }
+</div>
+<div class="mermaid-caption">图：会话生命周期 — Init → Warmup → Core → Wrapup → Report</div>
+</div>
+
+<h4>教学难度递进</h4>
+<table>
+<tr><th>轮次</th><th>阶段</th><th>特点</th></tr>
+<tr><td>1-3</td><td class="good">Warmup</td><td>降低难度，建立信心，几乎不纠错</td></tr>
+<tr><td>4-8</td><td class="medium">Core-1</td><td>引入教学点 1（如：过去时态），超前判断线 + 评估并行 + 教学引擎策略决策</td></tr>
+<tr><td>9-14</td><td class="medium">Core-2</td><td>引入教学点 2（如：比较级），逐步加深话题</td></tr>
+<tr><td>15-</td><td>Wrapup</td><td>自然收尾，总结表现，给出反馈</td></tr>
+</table>
+
+<h3 id="sec-6-2">6.2 断点恢复</h3>
+
+<div class="diagram">
+  异常断连 → PG Checkpointer 保留最后状态
+      │
+      └─ 用户重连:
+           ├─ 恢复 LangGraph State (PG Checkpointer)
+           ├─ 恢复 Teaching Agenda (Redis)
+           ├─ 恢复完整对话历史 (PG recordings)
+           └─ Conversation Tutor: "Let's continue. Where were we?"
+</div>
+
+<table>
+<tr><th style="width:25%">数据</th><th style="width:30%">存储位置</th><th style="width:25%">恢复方式</th></tr>
+<tr><td>LangGraph State</td><td>PG (LangGraph Checkpointer)</td><td>自动恢复</td></tr>
+<tr><td>对话历史 (完整)</td><td>PG sessions/recordings</td><td>重新读取</td></tr>
+<tr><td>Teaching Agenda</td><td>Redis</td><td>重新读取</td></tr>
+<tr><td>会话中间评分</td><td>PG pronunciation_scores</td><td>重新读取（实时写入）</td></tr>
+</table>
+
+<!-- ================================================================ -->
+<h2 id="sec-7">7 场景与教学议程模型</h2>
+
+<h3 id="sec-7-1">7.1 场景结构</h3>
+
+<p>每个场景不是一段 Prompt 描述，而是结构化的教学计划，驱动 Teaching Strategist 和 Conversation Tutor 的行为。</p>
+
+<h4>场景示例：雅思口语 Part 2 — 描述一个难忘的旅行</h4>
+
+<table>
+<tr><th style="width:15%">教学阶段</th><th style="width:22%">教学目标</th><th style="width:25%">引导策略</th><th style="width:10%">覆盖权重</th></tr>
+<tr>
+  <td class="good">Phase 1<br/>Warm-up</td>
+  <td>
+    <strong>词汇：</strong>travel, trip, destination<br/>
+    <strong>功能：</strong>简单描述经历
+  </td>
+  <td>2-3 个简单预热问题<br/>"Where did you go for your last trip?"</td>
+  <td>0.15</td>
+</tr>
+<tr>
+  <td class="medium">Phase 2<br/>Topic Card</td>
+  <td>
+    <strong>词汇：</strong>itinerary, accommodation, sightseeing<br/>
+    <strong>语法：</strong>past simple, past continuous<br/>
+    <strong>功能：</strong>详细叙述经历，时间顺序组织
+  </td>
+  <td>给出话题卡片 → 1分钟准备 → 1-2分钟独白</td>
+  <td>0.40</td>
+</tr>
+<tr>
+  <td>Phase 3<br/>Follow-up</td>
+  <td>
+    <strong>词汇：</strong>impression, cultural difference<br/>
+    <strong>语法：</strong>present perfect, comparatives<br/>
+    <strong>功能：</strong>表达感受，比较分析
+  </td>
+  <td>基于独白内容追问 3-5 个问题，逐步加深</td>
+  <td>0.35</td>
+</tr>
+<tr>
+  <td>Phase 4<br/>Wrap-up</td>
+  <td>总结整体表现</td>
+  <td>自然收尾 + 给出反馈</td>
+  <td>0.10</td>
+</tr>
+</table>
+
+<h3 id="sec-7-2">7.2 教学议程动态模型</h3>
+
+<p>Teaching Strategist 维护并周期性更新 <strong>Teaching Agenda</strong>（存储在 Redis），Conversation Tutor 每轮开始时读取最新版本作为上下文。</p>
+
+<div class="diagram">
+  Teaching Agenda {
+    进度追踪:
+      currentPhaseId, phaseProgress (0-1), overallProgress (0-1)
+      roundsInCurrentPhase
+
+    活跃教学焦点:
+      activeFocus.vocabulary[]     ← 当前轮要引入的词汇
+      activeFocus.grammarPoint     ← 当前轮重点语法
+      activeFocus.functionGoal     ← 当前轮功能目标
+
+    用户状态快照:
+      recentPronunciationAvg       ← 近5轮发音均分
+      recentErrorDensity           ← 近5轮错误密度
+      engagement: high/normal/low  ← 参与度
+      fatigueIndicator (0-1)       ← 疲劳检测
+
+    教学决策:
+      difficultyDelta              ← -0.2 ~ +0.2 (相对CEFR微调)
+      correctionFrequency          ← low / normal / high
+      shouldWrapup: bool           ← 是否该收尾
+      nextPhaseTransition?         ← 建议跳转阶段
+
+    教学台账:
+      coveredVocabulary[]          ← 已覆盖词汇
+      coveredGrammar[]             ← 已覆盖语法点
+      userErrorsByType{}           ← 错误类型 → 次数
+      pendingTopics[]              ← 待覆盖话题
+  }
+</div>
+
+<!-- ================================================================ -->
+<h2 id="sec-8">8 核心功能实现逻辑</h2>
+
+<h3 id="sec-8-1">8.1 CF-001：场景化对话教学</h3>
+
+<p><strong>场景选择 → 会话初始化 → 教学阶段递进</strong></p>
+
+<h4>步骤 1：用户选择场景 + CEFR 级别</h4>
+
+<p>场景覆盖两类用户群体，每类 3 个场景：</p>
+
+<table>
+<tr><th style="width:12%">类别</th><th style="width:22%">场景</th><th>典型角色</th></tr>
+<tr><td rowspan="3" class="good">生活类</td><td>Daily English</td><td>朋友闲聊日常</td></tr>
+<tr><td>Travel</td><td>问路、订酒店、点餐</td></tr>
+<tr><td>Business</td><td>会议讨论、邮件沟通</td></tr>
+<tr><td rowspan="3" style="color:#1565c0;font-weight:bold;">备考类</td><td>IELTS Speaking Part 2</td><td>雅思口语第二部分</td></tr>
+<tr><td>TOEFL Independent Task</td><td>托福独立口语</td></tr>
+<tr><td>Interview Practice</td><td>英文面试模拟</td></tr>
+</table>
+
+<h4>步骤 2：服务端加载初始化数据</h4>
+
+<div class="diagram">
+  加载:
+    ├─ ScenarioConfig: AI角色(persona)、教学阶段(TeachingPhase[])、
+    │   教学目标(objectives)、开场白模板(openingPrompt)
+    ├─ LearnerProfile: 已知词汇(knownVocab)、弱项语法(weakGrammar)、
+    │   历史评分记录
+    └─ 新建 Session → 写入 PG
+</div>
+
+<h4>步骤 3：Teaching Strategist 生成初始 Agenda</h4>
+
+<div class="diagram">
+  初始 Agenda:
+    ├─ currentPhase: phase-1 (Warm-up)
+    ├─ difficultyDelta: 0 (基于 CEFR 基准)
+    ├─ activeFocus: Phase 1 的目标词汇 + 语法点
+    ├─ correctionFrequency: low (Warmup 几乎不纠)
+    └─ targetDuration: 15分钟
+    写入 Redis
+</div>
+
+<h4>步骤 4：Conversation Tutor 生成开场白</h4>
+
+<div class="diagram">
+  输入: ScenarioConfig.openingPrompt + 用户 CEFR + Agenda
+  输出: 自然带入场景的第一句话
+
+  示例 (Business / B1):
+    "Let's practice a business meeting today. Imagine we're
+     discussing next quarter's marketing plan. What do you
+     think we should focus on first?"
+  → TTS 播放开场白 → 会话开始，AI 不等用户开口先带队
+</div>
+
+<h4>步骤 5：教学阶段自动递进</h4>
+
+<table>
+<tr><th style="width:12%">阶段</th><th style="width:15%">轮次</th><th>特点</th></tr>
+<tr><td class="good">Warmup</td><td>2-3 轮</td><td>建立信心、建立语境。对话导师宽松模式，几乎不纠错。难度低于 CEFR 基准</td></tr>
+<tr><td class="medium">Phase-1 ~ N</td><td>各 4-6 轮</td><td>核心教学。每个 Phase 独立词汇/语法/功能目标。覆盖度达标后 Teaching Strategist 自动切换</td></tr>
+<tr><td>Wrapup</td><td>2-3 轮</td><td>自然收尾 + 总结反馈。触发条件：overallProgress 达标 或 时长接近 或 fatigue > 0.7</td></tr>
+</table>
+
+<h4>关键设计约束</h4>
+
+<table>
+<tr><th style="width:18%">约束</th><th>说明</th></tr>
+<tr><td>练中带教</td><td>不设独立预习环节，教学点融入对话自然传递</td></tr>
+<tr><td>场景驱动</td><td>每个场景有结构化的 TeachingPhase[]，不是一段 prompt 描述</td></tr>
+<tr><td>难度匹配</td><td>基于 CEFR + 用户档案，Teaching Strategist 动态微调 ±0.2</td></tr>
+<tr><td>自然开场</td><td>AI 主动带入场景，不等用户开口</td></tr>
+</table>
+
+<h3 id="sec-8-2">8.2 CF-002：口语流畅度评估</h3>
+
+<p><strong>每轮异步累积 → 会话结束汇总 → 生成评估报告</strong></p>
+
+<h4>步骤 1：Pronunciation Evaluator（每轮，异步）</h4>
+
+<div class="diagram">
+  输入: 用户音频 + ASR 转录文本
+  ↓
+  调用 Azure Speech Pronunciation Assessment:
+    accuracy       (发音准确度 0-100)
+    fluency        (流利度 0-100)
+    completeness   (完整度 0-100)
+    prosody        (韵律 0-100)
+    overall        (综合 0-100)
+    phonemeErrors  (音素级: word / expected / actual)
+  ↓
+  写入 State.pronunciationScores[] (累加)
+</div>
+
+<h4>步骤 2：Language Evaluator（每轮，异步）</h4>
+
+<div class="diagram">
+  输入: 用户转录文本 + CEFR 级别
+  ↓
+  LLM 检测语法/用词错误:
+    错误类型: tense / article / preposition / subject-verb /
+              plural / word-order / word-choice / other
+    严重度: minor / moderate / critical
+    最多 5 个/轮
+  ↓
+  写入 State.grammarErrors[] (累加)
+</div>
+
+<h4>步骤 3：会话结束生成 Report</h4>
+
+<div class="diagram">
+  汇总全 Session:
+  ├─ 整体表现评级: Excellent / Good / Needs Improvement / Beginner
+  ├─ 发音分析: Top 3 最需改善音素
+  │   例: "你的 /θ/ 音经常发成 /s/，建议练习 th 咬舌音"
+  ├─ 语法词汇: Top 2 最需加强语法点
+  │   例: "过去时态错误占比 35%，建议重点练习不规则动词变化"
+  ├─ 流利度趋势: Warmup vs Core vs Wrapup 各阶段对比
+  └─ 下次练习建议: Teaching Strategist + LLM 生成个性化建议
+</div>
+
+<h4>四个评估维度</h4>
+
+<table>
+<tr><th style="width:15%">维度</th><th style="width:20%">评测方式</th><th>说明</th></tr>
+<tr><td>准确度</td><td>Azure 音素级对比</td><td>每个音标发得对不对</td></tr>
+<tr><td>流利度</td><td>停顿频率 + 语速 + 填充词密度</td><td>话说的顺不顺</td></tr>
+<tr><td>完整度</td><td>是否表达完整意思</td><td>有没有中途放弃不说了</td></tr>
+<tr><td>韵律</td><td>语调、重音、节奏</td><td>不是机器人式的 flat tone</td></tr>
+<tr><td>语法词汇</td><td>LLM 检测</td><td>错误密度 + 用词准确度</td></tr>
+</table>
+
+<h4>关键设计约束</h4>
+
+<table>
+<tr><th style="width:18%">约束</th><th>说明</th></tr>
+<tr><td>异步评估</td><td>评估器与对话回复并行，评估结果供本轮对话导师综合使用</td></tr>
+<tr><td>不是考试</td><td>评估是服务教学的，反馈以鼓励为主</td></tr>
+<tr><td>趋势 > 单点</td><td>会话内对比（Warmup vs Core）比绝对值更有意义</td></tr>
+<tr><td>中文解释</td><td>发音/语法反馈用中文，降低用户理解门槛</td></tr>
+</table>
+
+<h3 id="sec-8-3">8.3 CF-003：智能打断纠错</h3>
+
+<p>超前判断线（实时打断）+ 教学引擎（策略决策）+ 对话导师（生成）。</p>
+
+<p class="info">💡 <strong>设计原则：</strong>打断检测在超前判断线完成，策略决策在教学引擎完成，对话生成在对话导师完成。三层职责清晰分离。</p>
+
+<h4>超前判断线：边听边分析</h4>
+
+<div class="diagram">
+  ASR 流式产出 interim 文本
+      │
+      ├─ 触发条件: 每积累 1-2 个完整句子 或 每 4 秒
+      │
+      ├─ 文本评估器分析已说内容 (300-500ms)
+      │   检测: 语法错误 / 中文求助 / 卡顿循环 / 表达不地道
+      │
+      ├─ 判断是否打断:
+      │   ├─ 大问题 (严重语法错误/中文求助/明显卡顿循环)
+      │   │   → 等用户自然断点 (句末/停顿 >150ms) → 打断
+      │   ├─ 不需要打断 → 继续监听
+      │   └─ 超时 (>4s 未返回) → 放弃，不追溯
+      │
+      └─ 打断后: 跳到教学引擎 → Prompt 组装 → 对话导师 → TTS
+</div>
+
+<p><strong>核心约束：超前判断不能影响主线。</strong></p>
+
+<table>
+<tr><th style="width:18%">规则</th><th>说明</th></tr>
+<tr><td>完全并行</td><td>超前判断线和主线共享 ASR 流，各自独立运行，互不等待</td></tr>
+<tr><td>可选打断</td><td>超前判断线只能"建议"打断，不能"阻止"主线推进</td></tr>
+<tr><td>超时放弃</td><td>分析超过 4 秒未返回 → 放弃，不影响主线</td></tr>
+</table>
+
+<h4>主线：大段停顿后完整评估 + 策略决策</h4>
+
+<div class="diagram">
+  大段停顿 (≥800ms) → 文本锁定 (Finalized)
+      │
+      ├─ 文本评估器 ∥ 发音评估器 (~500ms 并行)
+      │
+      ├─ 教学引擎 — 策略决策 (LLM, ~150ms)
+      │   输入: 评估结果 + Agenda + 对话历史
+      │   输出: 策略 JSON (回答问题/主动纠错/表达升级/追问引导)
+      │
+      ├─ Prompt 组装 (函数, &lt;1ms)
+      │
+      └─ 对话导师 — LLM 流式生成 (~300ms)
+</div>
+
+<h4>教学引擎四种策略</h4>
+
+<table>
+<tr><th style="width:15%">策略</th><th style="width:30%">触发条件</th><th>示例</th></tr>
+<tr><td><span class="green-tag">回答问题</span></td><td>用户提问或求助</td><td>"How do you say 性价比?"</td></tr>
+<tr><td><span class="yellow-tag">主动纠错</span></td><td>评估器发现错误 + 适合当前阶段</td><td>"I goed" → "I went"</td></tr>
+<tr><td><span class="blue-tag">表达升级</span></td><td>表达正确但不够地道</td><td>"I like it" → "I'm really into it"</td></tr>
+<tr><td><span class="red-tag">追问引导</span></td><td>用户表达简短/Agenda 需要深化</td><td>"What made that trip special?"</td></tr>
+</table>
+
+<h4>策略决策示例</h4>
+
+<div class="diagram">
+示例 1: 正常表达，偶有填充词
+  用户: "I think... um... the best way is to practice more."
+  评估: 无重大错误，1 个 minor 语法问题
+  策略: 回答问题 (正常推进对话)
+  回复: "That's a great point! What kind of practice do you find most helpful?"
+
+示例 2: 用户说中文求助
+  用户: "I think the key point is 性价比..."
+  超前判断: 检测到中文 → 大问题 → 打断
+  策略: 主动纠错 (CODE_SWITCH)
+  回复: "Good question! We say 'value for money' —
+         so the key point is value for money."
+
+示例 3: 表达正确但不地道
+  用户: "I went to many places last summer."
+  评估: 语法正确，但表达简单
+  策略: 表达升级
+  回复: "Nice! You could also say 'I visited several tourist attractions
+         last summer.' Where was your favorite destination?"
+</div>
+
+<h4>策略落库</h4>
+
+<p>每次教学引擎决策写入 <code>teaching_decisions</code> 表：</p>
+
+<div class="diagram">
+teaching_decisions:
+  id, sessionId, roundIndex
+  strategy (回答问题/主动纠错/表达升级/追问引导)
+  teachingInstructions (JSONB)
+  targetVocabulary[]
+  correctionTarget
+  inputSnapshot (评估结果 + Agenda 快照)
+  createdAt
+</div>
+
+<p>用途：可观测性、A/B 测试、教学策略分析、回放复盘。</p>
+
+<h4>纠错频率控制（教学引擎执行）</h4>
+
+<table>
+<tr><th style="width:20%">约束</th><th>规则</th></tr>
+<tr><td>Warmup 阶段</td><td>不选主动纠错策略</td></tr>
+<tr><td>上一轮有纠正</td><td>本轮降低纠错频率</td></tr>
+<tr><td>低级别 (A1-A2)</td><td>只纠正 critical 错误</td></tr>
+<tr><td>疲劳 &gt; 0.6</td><td>仅纠正 critical</td></tr>
+</table>
+
+<h4>CODE_SWITCH 三种教学策略</h4>
+
+<table>
+<tr><th style="width:18%">策略</th><th style="width:22%">适用</th><th style="width:15%">行为</th><th>用户压力</th></tr>
+<tr><td><span class="green-tag">quick_swap</span></td><td>简单词，A2-B1</td><td>给词就过，不要求复述</td><td>低</td></tr>
+<tr><td><span class="yellow-tag">model_first</span></td><td>地道短语，B1-B2</td><td>示范后用一遍，自然巩固</td><td>中</td></tr>
+<tr><td><span class="blue-tag">explain_then_model</span></td><td>文化词/成语，B2-C1</td><td>先解释为什么，再示范</td><td>中等</td></tr>
+</table>
+
+<h3 id="sec-8-4">8.4 CF-004：主动引导教学</h3>
+
+<p>Teaching Strategist 是核心承载 Agent，异步运行，管理话题节奏。</p>
+
+<h4>运行时机（满足任一触发）</h4>
+
+<div class="diagram">
+  ├─ 距上次运行已过 5-8 轮
+  ├─ 当前阶段覆盖度 > phase.coverageWeight
+  ├─ 用户疲劳指标持续攀升 (fatigue > 0.7)
+  └─ 会话时长接近目标 (如 15 分钟)
+</div>
+
+<h4>每次运行流程</h4>
+
+<div class="diagram">
+  1. 读取数据:
+     输入: 完整对话历史 (DB) + 近5轮评分 (State) +
+           近5轮语法错误 (State) + 当前 Agenda (Redis) +
+           场景 TeachingPlan
+
+  2. 更新 Agenda → 写入 Redis:
+     ├─ 进度: phaseProgress, overallProgress, roundsInCurrentPhase
+     ├─ 用户快照:
+     │   recentPronunciationAvg, recentErrorDensity
+     │   engagement (high/normal/low)
+     │   fatigueIndicator (0-1)
+     ├─ 教学决策:
+     │   difficultyDelta (-0.2 ~ +0.2)
+     │   correctionFrequency (low/normal/high)
+     │   shouldWrapup (LLM建议 + 规则阈值兜底)
+     │   nextPhaseTransition
+     └─ 活跃焦点:
+         activeFocus.vocabulary[] (本轮引入词汇)
+         activeFocus.grammarPoint (本轮重点语法)
+         activeFocus.functionGoal (本轮功能目标)
+
+  3. Conversation Tutor 消费:
+     下一轮读取 Agenda → 基于 activeFocus 生成回复
+     → 自然嵌入目标词汇/语法/功能表达
+</div>
+
+<h4>主动引导 vs 被动应答</h4>
+
+<table>
+<tr><th style="width:18%">维度</th><th style="width:28%">被动应答 (Demo)</th><th style="width:28%">主动引导 (MVP)</th></tr>
+<tr><td>谁发起对话</td><td class="bad">用户</td><td class="good">AI</td></tr>
+<tr><td>话题推进</td><td class="bad">用户提问</td><td class="good">Teaching Strategist 驱动</td></tr>
+<tr><td>教学点引入</td><td class="bad">随机/无</td><td class="good">Agenda 计划性引入</td></tr>
+<tr><td>会话结束</td><td class="bad">用户离开</td><td class="good">AI 判断时机自然收尾</td></tr>
+<tr><td>难度调整</td><td>固定 CEFR</td><td class="good">动态微调 ±0.2</td></tr>
+</table>
+
+<h4>关键设计约束</h4>
+
+<table>
+<tr><th style="width:20%">约束</th><th>说明</th></tr>
+<tr><td>Agenda 驱动</td><td>Conversation Tutor 不自己决定教什么，从 Agenda 获取焦点</td></tr>
+<tr><td>非 LLM 计算</td><td>疲劳度、进度、覆盖度走规则，不走 LLM</td></tr>
+<tr><td>wrapup 双重判定</td><td>LLM 建议 + 硬阈值兜底（防止 LLM 不合理续命）</td></tr>
+<tr><td>异步不阻塞</td><td>Teaching Strategist 不阻塞对话流，只需读 Redis</td></tr>
+</table>
+
+<h3 id="sec-8-5">8.5 CF-005：实时语音交互</h3>
+
+<p><strong>WebSocket 分片传输 + 超前判断线 + 智能音频中断（Barge-in）</strong></p>
+
+<h4>步骤 1：WebSocket 通道建立</h4>
+
+<div class="diagram">
+  客户端 (React Native / Web) ←→ WebSocket ←→ Hono 后端
+      │                           │
+      ├─ 音频上行 (分片传输)       ├─ 流式 ASR 转录
+      │  - PCM/Opus 编码           │  - interim (80-120ms)
+      │  - 客户端 VAD              │  - final (大段停顿时)
+      │                            │
+      └─ 音频下行 (分片接收)       ├─ Agent 处理链
+         - 流式播放                 │  - 超前判断线 + 主线
+         - barge_in 信令            │  - 教学引擎 → 对话导师
+                                   │
+                                   └─ TTS 流式回传
+</div>
+
+<h4>步骤 2：音频中断处理（Barge-in）</h4>
+
+<div class="diagram">
+  AI 正在说话时用户插话:
+    客户端 VAD 检测到用户说话
+      → WebSocket 发送 barge_in 信令
+      → 服务端停止 TTS 推送
+
+    ├─ AI 说出 &lt; 30%  → 立即停止，开始听取
+    ├─ AI 说出 30-70% → 等 300ms 确认用户持续说话再停止
+    └─ AI 说出 &gt; 70%  → 不停止，说完
+</div>
+
+<h4>步骤 3：客户端 VAD + 回声处理</h4>
+
+<div class="diagram">
+  客户端音频处理:
+    用户麦克风采集
+        │
+        ├─ VAD (语音活动检测):
+        │   Web Audio API 实现
+        │   判断当前帧是"语音"还是"静音"
+        │   → 触发 barge_in 信令
+        │
+        ├─ 回声处理:
+        │   MVP: 建议用户戴耳机
+        │   Prod: WebRTC 原生 AEC
+        │
+        └─ 分片编码 → WebSocket 发送
+</div>
+
+<h4>步骤 4：超前判断线与实时交互的协同</h4>
+
+<p>超前判断线在用户说话过程中实时分析，发现大问题则打断：</p>
+
+<div class="diagram">
+  ASR interim 持续产出 (用户正在说话)
+      │
+      ├─ 超前判断线每 1-2 句 或 每 4 秒 触发
+      │   文本评估器分析已说内容
+      │
+      ├─ 大问题 → 等自然断点打断
+      │   → 教学引擎选策略 → 对话导师生成 → TTS
+      │
+      ├─ 不需要打断 → 继续监听
+      │
+      └─ 用户大段停顿 (≥800ms) → 主线正常走完整流程
+</div>
+
+<h4>步骤 5：WebSocket vs WebRTC 部署策略</h4>
+
+<table>
+<tr><th style="width:12%">环境</th><th style="width:28%">方案</th><th>说明</th></tr>
+<tr><td>MVP (Demo)</td><td><strong>WebSocket</strong></td><td>实现简单，验证教学逻辑优先</td></tr>
+<tr><td>Prod</td><td><strong>WebRTC</strong> (LiveKit 自建 或 腾讯 TRTC)</td><td>原生 AEC + 真双工 + 低延迟</td></tr>
+</table>
+
+<h4>实时交互 vs 对讲机模式对比</h4>
+
+<table>
+<tr><th style="width:18%">维度</th><th style="width:28%">对讲机模式</th><th style="width:28%">实时交互 (MVP)</th></tr>
+<tr><td>交互模型</td><td class="bad">按键说话 → 松开发送</td><td class="good">自由说话，随时插话</td></tr>
+<tr><td>用户被中断</td><td>不可能</td><td class="good">AI 智能退让</td></tr>
+<tr><td>AI 被中断</td><td>不可能</td><td class="good">用户随时插话</td></tr>
+<tr><td>对话自然度</td><td class="bad">机械、轮流</td><td class="good">像真人聊天</td></tr>
+<tr><td>超前判断线价值</td><td>无（等用户说完再判断）</td><td class="good">最大化（边听边分析）</td></tr>
+</table>
+
+<h4>关键设计约束</h4>
+
+<table>
+<tr><th style="width:20%">约束</th><th>说明</th></tr>
+<tr><td>MVP 建议戴耳机</td><td>WebSocket 无原生 AEC，戴耳机避免回声问题</td></tr>
+<tr><td>中断规则阈值</td><td>30%/70% 分割点为初始值，需实测调优</td></tr>
+<tr><td>Prod 迁移 WebRTC</td><td>获得原生 AEC + 真双工，Agent 逻辑不变</td></tr>
+</table>
+
+<!-- ================================================================ -->
+<h2 id="sec-9">9 Model Routing（双版本设计）</h2>
+
+<h3 id="sec-9-1">9.1 LLM 选型总览</h3>
+
+<table>
+<tr><th style="width:18%">Agent</th><th style="width:10%">体验影响</th><th style="width:22%">Demo 版</th><th style="width:22%">Prod 版</th><th style="width:12%">频率</th></tr>
+<tr>
+  <td><strong>对话导师</strong></td>
+  <td><span class="red-tag">🔴 核心</span></td>
+  <td class="good">Claude Opus 4.8</td>
+  <td class="good">DeepSeek-V4-Pro</td>
+  <td>每轮</td>
+</tr>
+<tr>
+  <td><strong>教学引擎</strong></td>
+  <td><span class="yellow-tag">🟡 重要</span></td>
+  <td class="good">Claude Sonnet 4.6</td>
+  <td class="good">DeepSeek-V4-Pro</td>
+  <td>每轮 (~150ms)</td>
+</tr>
+<tr>
+  <td><strong>教学策略师</strong></td>
+  <td><span class="yellow-tag">🟡 重要</span></td>
+  <td class="good">Claude Opus 4.8</td>
+  <td class="good">DeepSeek-V4-Pro</td>
+  <td>每 5-8 轮</td>
+</tr>
+<tr>
+  <td><strong>文本评估器</strong></td>
+  <td><span class="green-tag">🟢 可省</span></td>
+  <td>GPT-5.5 Instant</td>
+  <td>DeepSeek-V4-Flash</td>
+  <td>每轮</td>
+</tr>
+<tr>
+  <td>发音评估器</td>
+  <td><span class="yellow-tag">🟡 重要</span></td>
+  <td>Azure Speech</td>
+  <td>Azure Speech (中国区) 或 驰声</td>
+  <td>每轮</td>
+</tr>
+<tr>
+  <td><strong>超前判断线</strong></td>
+  <td><span class="green-tag">🟢 可省</span></td>
+  <td>规则引擎 + GPT-5.5 Instant</td>
+  <td>规则引擎 + DeepSeek-V4-Flash</td>
+  <td>每 1-2 句 / 4s</td>
+</tr>
+<tr>
+  <td>安全守卫</td>
+  <td><span class="green-tag">🟢 可省</span></td>
+  <td>GPT-5.5 Instant</td>
+  <td>GLM-4.7-Flash (免费)</td>
+  <td>每轮</td>
+</tr>
+</table>
+
+<h3 id="sec-9-2">9.2 语音服务选型</h3>
+
+<table>
+<tr><th style="width:12%">服务</th><th style="width:10%">体验影响</th><th style="width:28%">Demo 版</th><th style="width:28%">Prod 版</th></tr>
+<tr>
+  <td><strong>ASR</strong></td>
+  <td><span class="red-tag">🔴 核心</span></td>
+  <td class="good">Deepgram Nova-3</td>
+  <td>阿里云实时 ASR (FunASR streaming) 或 科大讯飞</td>
+</tr>
+<tr>
+  <td><strong>TTS</strong></td>
+  <td><span class="red-tag">🔴 核心</span></td>
+  <td class="good">Cartesia Sonic 3.5<br/><small>TTFB 40ms 全球最快</small></td>
+  <td>阿里云 Fun-Realtime-TTS<br/><small>ELO 1193 全球#5 国产唯一进前十</small></td>
+</tr>
+<tr>
+  <td>发音评估</td>
+  <td><span class="yellow-tag">🟡 重要</span></td>
+  <td>Azure Speech</td>
+  <td>Azure Speech (中国区) 或 驰声</td>
+</tr>
+<tr>
+  <td>实时语音通信</td>
+  <td><span class="yellow-tag">🟡 重要</span></td>
+  <td>WebSocket</td>
+  <td>WebRTC (LiveKit 自建 或 腾讯 TRTC)</td>
+</tr>
+</table>
+
+<h3 id="sec-9-3">9.3 实时语音通信</h3>
+
+<table>
+<tr><th style="width:12%">阶段</th><th style="width:10%">体验影响</th><th style="width:28%">选型</th><th>说明</th></tr>
+<tr>
+  <td><strong>MVP</strong></td>
+  <td><span class="green-tag">🟢 可省</span></td>
+  <td>WebSocket</td>
+  <td>标准协议，Hono 原生支持，豆包 API 同方案验证可行</td>
+</tr>
+<tr>
+  <td><strong>Prod</strong></td>
+  <td><span class="yellow-tag">🟡 重要</span></td>
+  <td>WebRTC (LiveKit 自建 / 腾讯 TRTC)</td>
+  <td>原生双工 + AEC，解决回声问题，音频延迟 ~50ms</td>
+</tr>
+</table>
+
+<h3 id="sec-9-4">9.4 成本分级策略</h3>
+
+<table>
+<tr><th style="width:15%">层级</th><th style="width:30%">Agent / 服务</th><th>策略</th></tr>
+<tr>
+  <td><span class="red-tag">🔴 绝不省钱</span></td>
+  <td>对话导师 · ASR · TTS</td>
+  <td>用同级别最强模型/服务，<strong>核心对话体验底线</strong></td>
+</tr>
+<tr>
+  <td><span class="yellow-tag">🟡 适量投入</span></td>
+  <td>教学引擎 · 教学策略师 · 发音评估器</td>
+  <td>好模型（Sonnet级），教学引擎每轮调用但需快速响应</td>
+</tr>
+<tr>
+  <td><span class="green-tag">🟢 能省则省</span></td>
+  <td>文本评估器 · 超前判断线 · 安全守卫</td>
+  <td>小模型 / 免费模型 / 规则为主</td>
+</tr>
+</table>
+
+<p class="warning">⚠️ <strong>不可妥协的底线：</strong>对话质量、ASR 准确率（中英混合 ≥95%）、TTS 自然度（必须流式）、首帧延迟（<1.5s）。<strong>绝不允许为了省钱牺牲核心体验。</strong></p>
+
+<h3 id="sec-9-5">9.5 Adapter 抽象</h3>
+
+<div class="mermaid-box">
+<div class="mermaid">
+graph TB
+    subgraph Logic["Core Agent Logic (不变)"]
+        direction LR
+        CA_L["Conversation Tutor"]
+        TS_L["Teaching Strategist"]
+        ID_L["Interrupt Decision"]
+    end
+
+    subgraph Adapters["Adapter 接口"]
+        LLP["LlmProvider"]
+        ASP["AsrProvider"]
+        TTP["TtsProvider"]
+    end
+
+    subgraph Demo["Demo Providers"]
+        D_LLM["Claude Opus 4.8<br/>GPT-5.5 Instant"]
+        D_ASR["Deepgram Nova-3"]
+        D_TTS["Cartesia Sonic 3.5"]
+    end
+
+    subgraph Prod["Prod Providers"]
+        P_LLM["DeepSeek-V4-Pro<br/>Qwen3.7-Plus<br/>GLM-4.7-Flash"]
+        P_ASR["阿里云 / 讯飞"]
+        P_TTS["阿里云 Fun-TTS<br/>豆包 TTS 2.0"]
+    end
+
+    Logic --> Adapters
+    Adapters --> Demo
+    Adapters --> Prod
+
+    style Logic fill:#f8f9fa,stroke:#333,stroke-width:2px
+    style Adapters fill:#e3f0ff,stroke:#1565c0
+    style Demo fill:#d4edda,stroke:#27ae60
+    style Prod fill:#fff3cd,stroke:#ff9800
+</div>
+<div class="mermaid-caption">图：Adapter 抽象 — 同一套 Agent 逻辑，按版本切换底层 Provider</div>
+</div>
+
+<h3 id="sec-9-6">9.6 最新模型版本参考（2026年6月）</h3>
+
+<table>
+<tr><th style="width:15%">厂商</th><th style="width:22%">最新模型</th><th style="width:12%">发布时间</th><th>关键特性</th></tr>
+<tr><td>Anthropic</td><td class="good">Claude Opus 4.8</td><td>2026-05</td><td>最新旗舰，编码+推理+知识工作全面领先</td></tr>
+<tr><td>OpenAI</td><td class="good">GPT-5.5 Instant</td><td>2026-05</td><td>幻觉减少 52.5%，ChatGPT 默认模型</td></tr>
+<tr><td>OpenAI</td><td>GPT-5.5 Thinking/Pro</td><td>2026-04</td><td>最强推理能力，最高成本</td></tr>
+<tr><td>DeepSeek</td><td class="good">DeepSeek-V4-Pro</td><td>2026-04</td><td>1.6T MoE，1M 上下文，MIT 开源</td></tr>
+<tr><td>DeepSeek</td><td>DeepSeek-V4-Flash</td><td>2026-04</td><td>284B，$0.14/M tokens，高性价比</td></tr>
+<tr><td>阿里 Qwen</td><td class="good">Qwen3.7-Max</td><td>2026-05</td><td>国产综合第一，编程超 Claude Opus 4.6</td></tr>
+<tr><td>阿里 Qwen</td><td>Qwen3.7-Plus</td><td>2026-06</td><td>多模态 Agent，屏幕操控 79.0 超 GPT-5.4</td></tr>
+<tr><td>智谱 GLM</td><td>GLM-5.1</td><td>2026</td><td>SWE-bench Pro 全球第一，长程 Agent 8h</td></tr>
+<tr><td>智谱 GLM</td><td>GLM-4.7-Flash (免费)</td><td>2026-01</td><td>30B 参数，免费调用</td></tr>
+<tr><td>月之暗面</td><td>Kimi K2.6</td><td>2026-04</td><td>Agent 集群 300 子 Agent，开源</td></tr>
+<tr><td>Google</td><td>Gemini 3.5 Flash</td><td>2026-05</td><td>I/O 2026 发布，约 4x 更快</td></tr>
+</table>
+
+<!-- ================================================================ -->
+<h2 id="sec-10">10 后续待确认事项</h2>
+
+<h3>已确认（v3.0）</h3>
+
+<table>
+<tr><th style="width:5%">#</th><th style="width:50%">事项</th><th style="width:15%">状态</th><th>参考章节</th></tr>
+<tr><td>1</td><td>数据库表结构设计</td><td class="good">已确认</td><td>Section 8 记忆与存储体系</td></tr>
+<tr><td>2</td><td>通信层选型：WebSocket (MVP) → WebRTC (Prod)</td><td class="good">已确认</td><td>Section 2.2</td></tr>
+<tr><td>3</td><td>教学引擎架构：策略决策 (LLM) → Prompt组装 (函数) → 对话生成 (LLM)</td><td class="good">已确认</td><td>Section 3.2</td></tr>
+<tr><td>4</td><td>超前判断线设计：并行分析 + 超时放弃 + 不影响主线</td><td class="good">已确认</td><td>Section 3.1, 3.2</td></tr>
+<tr><td>5</td><td>教学策略落库：teaching_decisions 表持久化策略 JSON</td><td class="good">已确认</td><td>Section 8.6, 9.3</td></tr>
+<tr><td>6</td><td>四种 MVP 教学策略：回答问题 / 主动纠错 / 表达升级 / 追问引导</td><td class="good">已确认</td><td>Section 9.3</td></tr>
+<tr><td>7</td><td>多 Agent vs 单 LLM 决策分析</td><td class="good">已确认</td><td>Section 3.4</td></tr>
+</table>
+
+<h3>待确认</h3>
+
+<table>
+<tr><th style="width:5%">#</th><th style="width:40%">待确认事项</th><th style="width:15%">状态</th><th>备注</th></tr>
+<tr><td>1</td><td>具体场景内容设计（2-3 生活 + 2-3 备考，细节定义）</td><td class="medium">待讨论</td><td>需产品侧输入场景细节</td></tr>
+<tr><td>2</td><td>CEFR 级别与教学内容的对应关系</td><td class="medium">待讨论</td><td>A1-C1 级别差异化的教学策略</td></tr>
+<tr><td>3</td><td>Prod 版 ASR/TTS 供应商最终选型</td><td class="medium">待实测</td><td>需 POC 对比延迟和准确率</td></tr>
+<tr><td>4</td><td>用户认证方案</td><td class="medium">待讨论</td><td>Demo: 简单 OAuth / Prod: 完整方案</td></tr>
+<tr><td>5</td><td>是否接入 LangSmith 或 Open-Smith 做 Agent 可观测性</td><td class="medium">待讨论</td><td>调试和优化的基础设施</td></tr>
+<tr><td>6</td><td>课程内容制作（2-3 条完整课程路径，含阶段解锁条件）</td><td class="medium">待讨论</td><td>v3.0 新增</td></tr>
+<tr><td>7</td><td>词汇掌握状态迁移规则（learning → familiar → mastered 的阈值定义）</td><td class="medium">待讨论</td><td>v3.0 新增</td></tr>
+<tr><td>8</td><td>超前判断线触发参数实测（每 1-2 句 / 4s 阈值是否合理）</td><td class="medium">待实测</td><td>v3.0 新增</td></tr>
+<tr><td>9</td><td>教学引擎 Prompt 模板定稿（各策略对应的 prompt 拼接规则）</td><td class="medium">待讨论</td><td>v3.0 新增</td></tr>
+<tr><td>10</td><td>超前判断线 4s 超时参数实测验证</td><td class="medium">待实测</td><td>v3.0 新增</td></tr>
+</table>
+
+<!-- ================================================================ -->
+<h2 id="sec-rev">修订记录</h2>
+
+<table>
+<tr><th style="width:10%">版本号</th><th style="width:15%">修订日期</th><th style="width:10%">作者</th><th>修订内容</th></tr>
+<tr>
+  <td>1.0</td>
+  <td>2026-06-05</td>
+  <td>yuxi.chen</td>
+  <td>初始版本：完整技术架构设计，包含产品定义、技术栈、Agent 编排、状态数据流、实时性延迟、会话生命周期、场景教学议程、Model Routing 双版本设计</td>
+</tr>
+<tr>
+  <td>1.1</td>
+  <td>2026-06-05</td>
+  <td>yuxi.chen</td>
+  <td>Turn Analyzer 新增 CODE_SWITCH 判定类型，支持中英混合输入检测和母语插入教学策略（三种教学策略：quick_swap / model_first / explain_then_model）</td>
+</tr>
+<tr>
+  <td>1.2</td>
+  <td>2026-06-05</td>
+  <td>yuxi.chen</td>
+  <td>Turn Analyzer 重构为两层架构：实时增量信号追踪层（规则，&lt;5ms）+ final transcript 语义分析层（LLM，300-500ms）。延迟策略从 4 项扩展为 5 项，新增中断场景延迟预算表</td>
+</tr>
+<tr>
+  <td>1.3</td>
+  <td>2026-06-05</td>
+  <td>yuxi.chen</td>
+  <td>新增第 8 章「核心功能实现逻辑」，展开 CF-001~CF-005 的完整实现流程、步骤详解、设计约束。章节号整体后移，Model Routing 移至第 9 章，待确认事项移至第 10 章</td>
+</tr>
+<tr>
+  <td>1.4</td>
+  <td>2026-06-05</td>
+  <td>yuxi.chen</td>
+  <td>架构升级：方案 B 并行评估 — 发音/语言评估器改为与话轮分析器 S2 并行运行，对话导师统一接收 verdict + 评估结果实现同轮纠错。话轮分析器判定从五类简化为四类（去掉 CORRECT），纠错决策权移至对话导师</td>
+</tr>
+<tr>
+  <td><strong>2.0</strong></td>
+  <td>2026-06-05</td>
+  <td>yuxi.chen</td>
+  <td><strong>架构升级 v2.0：移除话轮分析器 S2 + 三阶段停顿 + 决策矩阵</strong> — 移除话轮分析器 S2 LLM（对话导师直接读 transcript+评估结果）；新增停顿监测（VAD三层：短/小段/大段停顿）；新增 Agent 打断决策（规则引擎，小段停顿期间触发）；评估器并行降为两个（文本+发音）；引入决策矩阵（停顿阶段 × 问题等级）；正常轮次延迟从 ~800-1100ms 降至 ~600-800ms；CODE_SWITCH 检测从 Turn Analyzer 移至 Agent 打断决策规则层</td>
+</tr>
+<tr>
+  <td><strong>2.1</strong></td>
+  <td>2026-06-05</td>
+  <td>yuxi.chen</td>
+  <td><strong>新增第 8 章「记忆与存储体系」+ 第 3.4 节架构决策分析</strong> — 三层记忆模型（短期/中期/长期）；Learner Profile 数据模型（词汇/语法/发音 JSONB 维度）；课程体系（Course → Stage → Scenario → Session 四层）；Learning Record 学习轨迹；数据流转全景（会话初始化/会话中/会话结束/下次会话）；数据库表总览；多 Agent vs 单 LLM 架构决策分析。章节号 8-11 重编号为 9-12</td>
+</tr>
+<tr>
+  <td style="background:#d4edda;"><strong>3.0</strong></td>
+  <td style="background:#d4edda;">2026-06-06</td>
+  <td style="background:#d4edda;">yuxi.chen</td>
+  <td style="background:#d4edda;"><strong>架构升级 v3.0：超前判断线 + 教学引擎 + WebSocket 通信</strong> — 移除三阶段停顿监测，新增超前判断线（并行分析，每1-2句/4s触发，4s超时放弃，仅大问题打断）；新增教学引擎（LLM策略决策→Prompt组装→对话导师生成三段式）；4种MVP教学策略（回答问题/主动纠错/表达升级/追问引导）；策略JSON落库teaching_decisions表；通信层确定WebSocket(MVP)→WebRTC(Prod)；双线架构（超前判断线+主线）确保超前判断不影响主线推进；Model Routing表更新新增教学引擎、超前判断线</td>
+</tr>
+</table>
+
+<div class="footer">
+  英语语音陪练 MVP — 技术架构设计 v3.0 | yuxi.chen | 2026-06-06<br/>
+  本文档用于团队内部架构对齐，不包含具体代码实现
+</div>
+
+</div><!-- /main-content -->
+</div><!-- /page-container -->
+
+<!-- ========== TOC 滚动高亮 ========== -->
+<script>
+(function() {
+  const nav = document.querySelector('#toc-sidebar nav');
+  const links = nav.querySelectorAll('a');
+  const sections = [];
+  links.forEach(a => {
+    const id = a.getAttribute('href').slice(1);
+    const el = document.getElementById(id);
+    if (el) sections.push({ el, a });
+  });
+
+  function updateActive() {
+    let current = sections[0];
+    sections.forEach(s => {
+      if (s.el.getBoundingClientRect().top <= 100) current = s;
+    });
+    links.forEach(a => a.classList.remove('active'));
+    if (current) current.a.classList.add('active');
+  }
+
+  window.addEventListener('scroll', updateActive, { passive: true });
+  updateActive();
+})();
+</script>
+
+</body>
+</html>

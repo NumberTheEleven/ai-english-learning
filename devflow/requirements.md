@@ -944,4 +944,870 @@ R-072 (环境变量与配置)
 
 ---
 
+## R-081: Expo 项目脚手架 + 导航结构
+
+**Priority:** P0
+**Status:** pending
+**Description:** 在 mvp/client/ 创建 Expo 项目，配置 Expo Router 文件式路由、React Native Web、TypeScript，搭建 Tab 导航
+**Depends On:** none
+**Acceptance Criteria:**
+- [ ] `npx expo start --web` 可启动 Web 端
+- [ ] Expo Router 文件式路由配置完成
+- [ ] Tab 导航结构可见（首页/对话/进度/设置）
+- [ ] TypeScript 配置正确，无编译错误
+- [ ] 项目独立于 mvp/server/，有自己的 package.json
+
+---
+
+## R-082: 简易登录页
+
+**Priority:** P0
+**Status:** pending
+**Description:** 输入昵称即可进入主界面，用户身份存储在 AsyncStorage，支持退出清除
+**Depends On:** R-081
+**Acceptance Criteria:**
+- [ ] 首次打开应用显示昵称输入页
+- [ ] 输入昵称后跳转首页
+- [ ] 昵称存储在 AsyncStorage，重启后自动登录
+- [ ] 设置页可清除登录状态，返回登录页
+
+---
+
+## R-083: 首页 — 场景选择
+
+**Priority:** P0
+**Status:** pending
+**Description:** 从 /scenarios API 获取场景列表，展示为卡片式选择界面，含 CEFR 级别选择和用户信息
+**Depends On:** R-081, R-088
+**Acceptance Criteria:**
+- [ ] GET /scenarios 返回数据后渲染场景卡片
+- [ ] 每张卡片显示场景名称、描述、CEFR 级别、阶段数
+- [ ] CEFR 级别选择器（A1-C2）
+- [ ] 右上角显示用户昵称和头像
+- [ ] 点击场景卡片进入对话页，传递 scenarioCode + cefrLevel
+
+---
+
+## R-084: 语音对话页 — WebSocket 连接管理
+
+**Priority:** P0
+**Status:** pending
+**Description:** 管理 WebSocket 连接生命周期（建立/心跳/断开重连），处理 connected/error 消息
+**Depends On:** R-081, R-088
+**Acceptance Criteria:**
+- [ ] 进入对话页自动建立 WebSocket 连接
+- [ ] 连接状态指示器（连接中/已连接/断开）
+- [ ] 心跳 ping/pong 保持活跃
+- [ ] 意外断开时显示提示并提供重连按钮
+- [ ] 离开对话页时正确关闭连接
+
+---
+
+## R-085: 语音对话页 — 音频采集
+
+**Priority:** P0
+**Status:** pending
+**Description:** 浏览器麦克风采集音频，重采样为 16kHz PCM，通过 WebSocket audio_chunk 发送给服务端
+**Depends On:** R-084
+**Acceptance Criteria:**
+- [ ] 请求麦克风权限，权限拒绝时显示友好提示
+- [ ] 音频采集 + 重采样（48kHz → 16kHz s16le mono）
+- [ ] 通过 WebSocket audio_chunk 消息发送 PCM 数据
+- [ ] 麦克风按钮 4 种状态（空闲/录音/处理中/播放）正确切换
+
+---
+
+## R-086: 语音对话页 — TTS 音频接收与播放
+
+**Priority:** P0
+**Status:** pending
+**Description:** 接收服务端 tts_stream 消息（base64 PCM），解码为 AudioBuffer 并调度播放
+**Depends On:** R-084
+**Acceptance Criteria:**
+- [ ] 接收 tts_stream 消息，base64 解码为 PCM s16le
+- [ ] AudioContext 调度播放（无间隙拼接多个 chunk）
+- [ ] isLast=true 时标记播放结束
+- [ ] 播放状态正确更新 UI（播放中 → 空闲）
+
+---
+
+## R-087: 语音对话页 — 聊天界面 + 打断按钮
+
+**Priority:** P0
+**Status:** pending
+**Description:** 聊天气泡展示对话历史，实时 interim 字幕显示，barge-in 打断按钮
+**Depends On:** R-085, R-086
+**Acceptance Criteria:**
+- [ ] 用户消息和 AI 消息分别以不同气泡样式渲染
+- [ ] 实时 interim transcript 在用户气泡中动态更新
+- [ ] final transcript 替换 interim 显示
+- [ ] AI 回复文字同步显示在气泡中
+- [ ] 打断按钮在 AI 播放时可点击
+- [ ] 点击打断发送 barge_in 消息，服务端停止 TTS
+
+---
+
+## R-088: 后端 API 服务层封装
+
+**Priority:** P0
+**Status:** pending
+**Description:** 封装 HTTP 和 WebSocket 服务类，统一管理 API 基础 URL、错误处理、类型定义
+**Depends On:** R-081
+**Acceptance Criteria:**
+- [ ] HttpService 封装 fetch（baseURL, GET/POST, 错误处理）
+- [ ] WebSocketService 封装连接/发送/接收/关闭
+- [ ] API 响应类型定义（Scenario, SessionConfig 等）
+- [ ] 环境变量配置 API 地址（默认 localhost:8787）
+
+---
+
+## R-089: 会话报告页
+
+**Priority:** P1
+**Status:** pending
+**Description:** 会话结束后展示本轮对话的纠错汇总、语法分布、发音评分、改进建议
+**Depends On:** R-081
+**Acceptance Criteria:**
+- [ ] 纠错列表显示（original → correction + 中文解释）
+- [ ] 语法错误类型分布图表
+- [ ] 发音评分可视化（如有数据）
+- [ ] 词汇覆盖情况（已使用/建议学习）
+- [ ] 改进建议列表
+- [ ] 返回首页 / 再来一轮 按钮
+
+---
+
+## R-090: 学习进度页
+
+**Priority:** P1
+**Status:** pending
+**Description:** 展示历史学习统计数据，包括对话次数、总时长、分数趋势、场景覆盖
+**Depends On:** R-081
+**Acceptance Criteria:**
+- [ ] 4 个统计卡片（对话次数/总时长/平均分数/活跃天数）
+- [ ] CEFR 进度条显示当前级别和进度
+- [ ] 分数趋势折线图
+- [ ] 场景覆盖分布图
+- [ ] 空数据时显示引导 CTA
+
+---
+
+## R-091: 设置页
+
+**Priority:** P1
+**Status:** pending
+**Description:** 用户信息编辑、音频偏好设置、CEFR 级别修改、关于信息
+**Depends On:** R-081
+**Acceptance Criteria:**
+- [ ] 编辑昵称（同步更新 AsyncStorage）
+- [ ] 麦克风/扬声器设备选择
+- [ ] CEFR 级别修改
+- [ ] 关于页面（版本号、项目信息）
+- [ ] 退出登录按钮
+
+---
+
+## R-092: 响应式布局 + 设计系统
+
+**Priority:** P1
+**Status:** pending
+**Description:** 设计 Token 系统（颜色/字体/间距），Web 端适配桌面和平板布局，触摸友好
+**Depends On:** R-081
+**Acceptance Criteria:**
+- [ ] 统一设计 Token（colors, typography, spacing, borderRadius）
+- [ ] 桌面端（≥1024px）布局合理
+- [ ] 平板端（768px-1023px）自适应
+- [ ] 移动端（<768px）全屏体验
+- [ ] 触摸目标最小 44×44pt
+- [ ] 浅色/深色主题支持
+
+---
+
+## Summary
+
+| Priority | Count | Items |
+|---|---|---|
+| P0 | 7 | R-081 ~ R-088 |
+| P1 | 4 | R-089 ~ R-092 |
+| **Total** | **11** | R-081 ~ R-092 |
+
+## Dependency Graph
+
+```
+R-081 (Expo 脚手架)
+  ├─→ R-082 (登录页)
+  ├─→ R-088 (API 服务层)
+  │     ├─→ R-083 (场景选择)
+  │     └─→ R-084 (WebSocket 连接)
+  │           ├─→ R-085 (音频采集) ─┐
+  │           └─→ R-086 (TTS 播放) ─┼─→ R-087 (聊天界面)
+  ├─→ R-089 (会话报告)
+  ├─→ R-090 (学习进度)
+  ├─→ R-091 (设置页)
+  └─→ R-092 (响应式布局)
+```
+
+---
+
+## R-093: TTSBridge 句子级播放追踪
+
+**Priority:** P0
+**Status:** done
+**Description:** 增强 TTSBridge.speak() 记录已播放和未播放的具体句子文本，返回结构化 PlaybackResult（而非仅 chunk 计数比例）
+**Depends On:** none
+**Acceptance Criteria:**
+- [ ] `PlaybackResult` 包含 `heardSentences: string[]`, `unheardSentences: string[]`, `progressRatio: number`, `wasInterrupted: boolean`
+- [ ] 正常播放完毕时 `unheardSentences` 为空数组
+- [ ] 被打断时 `unheardSentences` 包含所有未播放的句子文本
+- [ ] `speak()` 方法返回类型从 `Promise<void>` 改为 `Promise<PlaybackResult>`
+
+---
+
+## R-094: TTS 播放期间服务端语音打断检测
+
+**Priority:** P0
+**Status:** done
+**Description:** TTS 播放期间持续监测 ASR 音频输入，检测用户开始说话时自动触发 barge-in，实现无按钮打断
+**Depends On:** R-093
+**Acceptance Criteria:**
+- [ ] TTS 播放期间，ASR 音频持续流入 session-pipeline（当前已持续运行，需确认不因 processing 状态阻塞）
+- [ ] 用户开口说话（RMS > 阈值，持续 ≥200ms）时自动触发 `onBargeIn("user_speaking")`
+- [ ] 非语音噪声不触发打断（RMS 阈值 + 持续时间双重过滤）
+- [ ] 打断后 ASR 立即进入 finalized 检测模式（≥800ms 静默后触发新轮次）
+
+---
+
+## R-095: 内容传达追踪模型
+
+**Priority:** P0
+**Status:** done
+**Description:** 定义 DeliveryStatus 类型，在 session-pipeline 中将 TTS 播放结果转换为结构化传达状态，关联到每条 AI 回复
+**Depends On:** R-093
+**Acceptance Criteria:**
+- [ ] `DeliveryStatus` 接口: `{ status: "heard" | "partial" | "unheard", heardSentences: string[], unheardSentences: string[], progressRatio: number, interruptReason?: "user_speaking" | "manual_stop" }`
+- [ ] status 判定: `progressRatio >= 0.95 → "heard"`, `0 < progressRatio < 0.95 → "partial"`, `progressRatio === 0 → "unheard"`
+- [ ] session-pipeline 中 AI 回复的 speak() 调用后，PlaybackResult 转为 DeliveryStatus 并传递到下游
+
+---
+
+## R-096: ConversationTurn 增加 deliveryStatus 字段
+
+**Priority:** P0
+**Status:** done
+**Description:** 对话历史中 assistant 角色的 ConversationTurn 增加 deliveryStatus 字段，滑动窗口保留该字段
+**Depends On:** R-095
+**Acceptance Criteria:**
+- [ ] `ConversationTurn` 中 assistant 角色 turn 包含 `deliveryStatus?: DeliveryStatus` 字段
+- [ ] user 角色 turn 的 deliveryStatus 为 undefined
+- [ ] 滑动窗口（last 20 turns）裁剪时 deliveryStatus 不丢失
+- [ ] state.ts 中 ConversationTurn 接口定义更新
+
+---
+
+## R-097: LLM Prompt 注入未传达上下文
+
+**Priority:** P0
+**Status:** done
+**Description:** conversation-tutor node 检测历史中未被用户听到的 AI 回复，在 prompt 中注入警告段落，防止 AI 误引用未传达内容（避免 "like I told you just now" 误判）
+**Depends On:** R-096
+**Acceptance Criteria:**
+- [ ] 当历史对话中存在 `deliveryStatus.status !== "heard"` 的 assistant turn 时，prompt 添加 `## Unheard Content Warning` 段落
+- [ ] 段落列出未传达的句子原文，明确指示 "The user did NOT hear the following content. Do NOT reference it as if the user already knows it."
+- [ ] 无未传达内容时不添加该段落（prompt 不膨胀）
+- [ ] AI 回复的自然度不受影响
+
+---
+
+## R-098: WebSocket 打断通知协议 \\(tts_interrupted\\)
+
+**Priority:** P1
+**Status:** done
+**Description:** 新增 tts_interrupted 服务端→客户端消息类型，TTS 被打断后通知客户端打断详情和传达状态
+**Depends On:** R-093, R-095
+**Acceptance Criteria:**
+- [ ] `TTSInterruptedMessage` schema: `{ type: "tts_interrupted", strategy: "immediate" | "wait" | "finish", progressRatio: number, timestamp: number }`
+- [ ] 打断后立即通过 WebSocket 发送该消息给客户端
+- [ ] 客户端可据此更新 UI（标记消息为"部分播放"）
+
+---
+
+## R-099: 手动打断 reason 链路完善
+
+**Priority:** P1
+**Status:** done
+**Description:** 确保 barge_in 消息的 reason 字段在整个打断链路中正确传递和记录（WebSocket → session-pipeline → barge-in-handler → TTSBridge → DeliveryStatus）
+**Depends On:** R-095
+**Acceptance Criteria:**
+- [ ] `session-pipeline.onBargeIn(reason)` 接收并传递 reason 参数
+- [ ] reason 传递到 `handleBargeIn()` 和 `TTSBridge.interrupt()`
+- [ ] `DeliveryStatus.interruptReason` 记录原始打断原因
+- [ ] 日志记录 reason
+
+---
+
+## R-100: 话题库数据模型 \\(topics 表\\)
+
+**Priority:** P0
+**Status:** done
+**Description:** 新增 topics 数据库表，每个话题关联场景，包含教学目标、难度、标签、关联词汇/语法、示例开场白
+**Depends On:** none
+**Acceptance Criteria:**
+- [ ] `topics` 表字段: `id serial PK`, `scenarioId integer FK→scenarios`, `title text`, `description text`, `objective text`, `cefrLevel cefr_level_enum`, `difficulty integer CHECK 1-5`, `tags jsonb`, `vocabulary jsonb`, `grammar jsonb`, `sampleOpening text`, `createdAt timestamp`
+- [ ] Drizzle schema 定义（schema.ts）
+- [ ] DB migration 脚本生成
+- [ ] Relations 定义（topics ↔ scenarios）
+
+---
+
+## R-101: 课程内容设计 — 话题数据填充
+
+**Priority:** P0
+**Status:** done
+**Description:** 为现有 6 个场景各设计 15-20 个结构化话题，覆盖不同难度和子主题，编写 seed 脚本入库
+**Depends On:** R-100
+**Acceptance Criteria:**
+- [ ] 每个场景 ≥ 15 个话题
+- [ ] 每个话题有明确的 `objective`（描述教学目标）
+- [ ] 难度分布合理（每个场景覆盖 difficulty 1-5）
+- [ ] `sampleOpening` 提供自然的开场引导句
+- [ ] Seed 脚本可执行入库（`npm run db:seed`）
+
+---
+
+## R-102: 用户知识画像 — 话题维度扩展
+
+**Priority:** P0
+**Status:** done
+**Description:** learnerProfiles 新增 topicProfile JSONB 字段，追踪每个话题的练习次数、最后练习时间、掌握程度
+**Depends On:** R-100
+**Acceptance Criteria:**
+- [ ] `learnerProfiles` 新增 `topicProfile` JSONB 字段，默认 `{}`
+- [ ] `topicProfile` 结构: `{ [topicId: string]: { timesPracticed: number, lastPracticedAt: string, masteryLevel: number (0-1), totalHeardRatio: number } }`
+- [ ] DB migration 包含字段添加
+- [ ] 已有数据的行不受影响（默认值 `{}`）
+
+---
+
+## R-103: 话题使用历史表 \\(topic_history\\)
+
+**Priority:** P0
+**Status:** done
+**Description:** 新增 topic_history 表，记录每次话题使用的详细数据（谁、什么时候、哪个话题、传达比例、掌握度变化）
+**Depends On:** R-100
+**Acceptance Criteria:**
+- [ ] `topic_history` 表字段: `id serial PK`, `userId integer FK→users`, `topicId integer FK→topics`, `sessionId integer FK→sessions`, `roundIndex integer`, `heardRatio numeric`, `masteryDelta numeric`, `createdAt timestamp`
+- [ ] Drizzle schema 和 relations 定义
+- [ ] DB migration 脚本
+
+---
+
+## R-104: 自适应话题推荐引擎
+
+**Priority:** P0
+**Status:** done
+**Description:** 创建 topic-recommender.ts，根据用户知识画像智能选择话题，考虑遗忘曲线、掌握度、历史兴趣
+**Depends On:** R-101, R-102
+**Acceptance Criteria:**
+- [ ] `recommendTopic(userId, scenarioId): Promise<RecommendedTopic>` 签名
+- [ ] 推荐算法包含加权评分: (1) 未练习过的话题 + 50% 权重 (2) lastPracticedAt 距今天数 × 遗忘系数 (3) masteryLevel 越低优先级越高 (4) heardRatio < 0.8 的话题重新推荐
+- [ ] 返回结果包含 `reason` 字段解释推荐原因
+- [ ] 新用户（无画像）随机选择 difficulty=2-3 的话题
+- [ ] 话题库存耗尽时标记并重新循环（重置权重）
+- [ ] 单元测试覆盖
+
+---
+
+## R-105: 会话初始化话题推荐集成
+
+**Priority:** P0
+**Status:** done
+**Description:** session 初始化时调用 recommendTopic()，推荐结果注入 GraphRunner，替代硬编码 openingLine
+**Depends On:** R-104
+**Acceptance Criteria:**
+- [ ] `SessionPipeline` 初始化时调用 `recommendTopic()`
+- [ ] 推荐的话题信息注入到 `GraphRunner` 的 `sessionMeta.topicInfo`
+- [ ] 日志记录推荐话题 ID 和原因
+- [ ] 推荐失败时 fallback 到 scenario 默认 openingLine
+
+---
+
+## R-106: 动态开场白生成
+
+**Priority:** P0
+**Status:** done
+**Description:** AI 第一条回复基于推荐话题的 objective + sampleOpening 动态生成，而非固定文本
+**Depends On:** R-105
+**Acceptance Criteria:**
+- [ ] 首轮对话时，将推荐话题的 `objective`+`sampleOpening`+`vocabulary` 注入到 conversation-tutor 的 system prompt
+- [ ] AI 根据用户 CEFR 等级和 AI 角色，基于话题自然生成包含开场白的首条回复
+- [ ] 同一场景多次进入，开场白不同（基于推荐结果差异）
+- [ ] 开场白仍遵循 conversation-tutor 规则（≤3 句、自然口语）
+
+---
+
+## R-107: 会话结束知识画像更新
+
+**Priority:** P1
+**Status:** done
+**Description:** 会话 wrapup 阶段更新 learnerProfiles 的 topicProfile，写入 topic_history 记录
+**Depends On:** R-102, R-103
+**Acceptance Criteria:**
+- [ ] 会话结束时更新 `topicProfile` 中对应话题的 timesPracticed、lastPracticedAt、masteryLevel
+- [ ] `masteryLevel` 增量计算基于: 语法错误密度、发音得分、词汇使用多样性
+- [ ] 写入 `topic_history` 记录（含 heardRatio）
+- [ ] 更新操作在 session wrapup 阶段触发，不阻塞 TTS 播放
+
+---
+
+## R-109: API: GET /trace/sessions 接口
+
+**Priority:** P0
+**Status:** done
+**Description:** 新增 `/trace/sessions` 接口，按 session 聚合 trace_runs，返回 session 列表及每 session 的轮次统计（场景名、轮次数、总耗时、首末轮时间）
+**Depends On:** none
+**Acceptance Criteria:**
+- [ ] `GET /trace/sessions?limit=20` 返回 session 聚合列表
+- [ ] 每条记录包含 `sessionId`, `scenarioName`, `roundCount`, `totalDurationMs`, `firstRoundAt`, `lastRoundAt`
+- [ ] 支持 `?sessionId=N` 参数过滤单个 session
+- [ ] 按 `lastRoundAt DESC` 排序
+
+---
+
+## R-110: Trace 页面侧边栏重构 — Session 一级列表
+
+**Priority:** P0
+**Status:** done
+**Description:** 侧边栏从"run 平铺列表"改为"session 概览卡片"，每卡片显示 sessionId、场景名、轮次数、总耗时
+**Depends On:** R-109
+**Acceptance Criteria:**
+- [ ] 侧边栏渲染 session 列表（替换原来的 run-by-run 列表）
+- [ ] 每张 session 卡片显示：`Session #N`、场景名、轮次数（`N rounds`）、总耗时
+- [ ] 卡片可点击展开/折叠，展开后显示该 session 下的 round 列表
+- [ ] 无 session 数据时显示空状态提示
+- [ ] 保留"刷新"按钮功能
+
+---
+
+## R-111: Trace 页面侧边栏 — Session 展开 Round 二级列表
+
+**Priority:** P0
+**Status:** done
+**Description:** 点击 session 卡片展开该 session 下所有 round，每条 round 显示 roundIndex、用户输入摘要、耗时，点击 round 触发右侧详情加载
+**Depends On:** R-110
+**Acceptance Criteria:**
+- [ ] 展开 session 后显示其下所有 round（按 roundIndex 排序）
+- [ ] 每条 round 显示 `R{roundIndex}`、用户输入截断文本、耗时、时间
+- [ ] 点击 round 触发 `loadRunDetail(id)` 加载右侧详情（复用现有逻辑）
+- [ ] 当前选中的 round 高亮标记
+- [ ] 同一时间只有一个 session 展开（手风琴模式）
+
+---
+
+## R-112: Trace 页面 — URL query 参数过滤
+
+**Priority:** P1
+**Status:** done
+**Description:** 页面加载时读取 `?sessionId=N` 或 `?sessionId=N&roundIndex=M` query 参数，自动展开对应 session 并高亮，指定 roundIndex 时自动加载该轮详情
+**Depends On:** R-110
+**Acceptance Criteria:**
+- [ ] 页面加载时检查 URL query `?sessionId=N`
+- [ ] 有参数时自动展开该 session（跳过其他 session）
+- [ ] `?sessionId=N&roundIndex=M` 时额外自动选中 Round M 并加载其 trace 详情
+- [ ] session 不在列表中时正常显示所有 session
+- [ ] URL 参数变化时响应更新
+
+---
+
+## R-113: Trace 详情区 — 适配二级导航
+
+**Priority:** P0
+**Status:** done
+**Description:** 确保点击 round 后右侧详情区正常渲染 trace 详情（Gantt、Node Cards、IO），与现有 renderRunDetail 保持一致，只做必要的适配调整
+**Depends On:** R-111
+**Acceptance Criteria:**
+- [ ] 点击 round 后右侧详情区正确显示 trace 详情
+- [ ] Gantt 图、耗时分布 bar、Node Cards、用户输入/AI 输出 全部正常渲染
+- [ ] 详情区空状态提示更新为"选择一条 trace 记录"
+- [ ] 运行测试用例后自动刷新 session 列表，新 trace 可见
+
+---
+
+---
+
+## R-108: 删除 Demo 目录
+
+**Priority:** P0
+**Status:** done
+**Description:** 删除 demo/ 目录，清理 monorepo workspace 配置和所有 demo 引用
+**Depends On:** none
+**Acceptance Criteria:**
+- [ ] `demo/` 目录完全删除
+- [ ] 根目录 `package.json` 的 workspaces 移除 demo 引用
+- [ ] `mvp/shared/` 对 demo 的依赖清理（如有）
+- [ ] 项目 `npm install` 正常
+- [ ] MVP Server `npm run build` 正常
+
+---
+
+## Summary
+
+| Feature | Priority | Count | Items |
+|---|---|---|---|
+| TTS 打断 + 未传达追踪 | P0 | 5 | R-093 ~ R-097 |
+| | P1 | 2 | R-098 ~ R-099 |
+| 话题推荐 + 知识画像 | P0 | 7 | R-100 ~ R-106 |
+| | P1 | 1 | R-107 |
+| Demo 清理 | P0 | 1 | R-108 |
+| Trace 页面 Session 聚合 | P0 | 4 | R-109 ~ R-113 |
+| | P1 | 1 | R-112 |
+| **Total** | | **21** | R-093 ~ R-113 |
+
+## Dependency Graph
+
+```
+Feature 1: TTS 打断 + 未传达追踪
+───────────────────────────────────
+R-093 (句子级追踪) ─┬─→ R-094 (服务端语音打断)
+                    ├─→ R-095 (传达追踪模型) ─→ R-096 (对话历史增强)
+                    │                              └─→ R-097 (LLM Prompt注入)
+                    └─→ R-098 (WebSocket通知协议) [P1]
+
+R-099 (手动打断reason) ─→ R-095 (依赖DeliveryStatus类型)
+
+Feature 2: 话题推荐 + 知识画像
+───────────────────────────────────
+R-100 (topics表) ─┬─→ R-101 (话题数据填充) ─→ R-104 (推荐引擎) ─→ R-105 (会话集成)
+                  │                                                       └─→ R-106 (动态开场白)
+                  ├─→ R-102 (画像话题扩展) ─→ R-107 (会话结束更新) [P1]
+                  └─→ R-103 (topic_history表)
+
+R-104 也依赖 R-102
+
+Feature 3: Demo 清理
+───────────────────────────────────
+R-108 — 独立，可与其他 Feature 并行
+
+Feature 4: Trace 页面 Session 聚合
+───────────────────────────────────
+R-109 (API: /trace/sessions)
+  └─→ R-110 (侧边栏 Session 一级列表)
+        └─→ R-111 (展开 Round 二级列表)
+              ├─→ R-112 (URL 过滤) [P1]
+              └─→ R-113 (详情区适配)
+```
+
+---
+
+---
+
+## R-114: 外教最佳实践策略文档
+
+**Priority:** P0
+**Status:** done
+**Description:** 将调研成果（纠错分层、反馈方式选择、L1使用策略、角色锚定规则、鼓励优先原则）整理为结构化策略参考文档 `devflow/teaching-strategy.md`
+**Depends On:** none
+**Acceptance Criteria:**
+- [x] 纠错三级过滤规则（communication > grammar > style）
+- [x] CEFR × 反馈方式对照表（A1-C1 各自适用的反馈类型和频率）
+- [x] 角色锚定规则（场景角色 vs 教学人格的优先级和冲突处理）
+- [x] 双语支持规则（A1/A2 中英双语，B1+ 基本禁用）
+- [x] 鼓励优先原则（纠错前先肯定、一个 turn 最多一个教学点）
+- [x] 疲劳度感知规则（fatigue > 0.6 时轻策略，> 0.8 时仅维持对话）
+
+---
+
+## R-115: Learner Profile 数据注入 Teaching Engine
+
+**Priority:** P0
+**Status:** done
+**Description:** teaching-engine node 读取 learnerProfiles 数据（cefrSubScores、vocabMastery、grammarWeakness、stats），注入到 LLM 上下文消息中
+**Depends On:** none
+**Acceptance Criteria:**
+- [x] `teaching-engine.node.ts` 的 `buildContextMessage()` 包含 learner profile 数据段落
+- [x] 注入字段：CEFR 级别、子维度分数（vocabulary/grammar/pronunciation/fluency）、已知词汇 sample（top 10）、语法弱点（errorRate > 0.3 的项）、总练习次数和分钟数
+- [x] profile 数据缺失时（新用户）优雅降级，返回 null
+- [x] profile 数据不增加 LLM 调用延迟（单次 DB 查询 + 字符串拼接）
+- [x] `LearnerProfileSnapshot` 类型定义在 state.ts，SessionMeta 可选携带
+
+---
+
+## R-116: Teaching Engine Prompt 重构 — 分层教学策略
+
+**Priority:** P0
+**Status:** done
+**Description:** 重写 `teaching-engine.system.ts` 的 prompt，将 R-114 策略文档中的所有规则编码为 LLM 可执行的决策指令
+**Depends On:** R-114, R-115
+**Acceptance Criteria:**
+- [x] 纠错三级过滤：明确 "仅沟通阻断型错误必须处理"、"语法错误视水平和阶段决定"、"表达优化建议仅 B2+ 且非角色沉浸场景"
+- [x] 分级反馈方式：A1/A2 仅纠阻断型+双语辅助、B1 自然 recast+偶尔显式、B2 可涉及表达升级、C1 降低频率聚焦语域/风格
+- [x] 角色锚定：场景角色优先，绝不为了纠错跳出角色；强角色场景（hotel/restaurant/interview）教学必须藏在台词后
+- [x] 双语支持：A1/A2 关键句附中文翻译，B1+ 不主动用中文
+- [x] 鼓励优先：每次纠正前先肯定，一个 turn 最多一个教学点
+- [x] 疲劳度感知：fatigue > 0.6 选用 lighter strategy，> 0.8 仅 follow_up_question
+- [x] prompt 长度合理（约 90 行，在原 54 行的 2 倍以内）
+- [x] prompt 输出格式（JSON schema）保持与现有 conversation-tutor 兼容
+
+---
+
+## R-117: 端到端教学姿态验证
+
+**Priority:** P1
+**Status:** pending
+**Description:** 使用 trace 历史数据或手动测试，验证新 prompt 下不同 CEFR 等级的教学行为差异：低水平不纠语法+双语辅助、高水平减少干预频率
+**Depends On:** R-116
+**Acceptance Criteria:**
+- [ ] A1/A2 场景：确认不触发 expression_upgrade 策略，关键句含中文翻译
+- [ ] B1 场景：确认 expression_upgrade 仅在 core phase 触发
+- [ ] B2 场景：确认 active_correction 和 expression_upgrade 合理分布
+- [ ] 角色场景（hotel/interview）：确认教学不破坏角色沉浸感
+- [ ] 所有等级：确认一个 turn 的 teachingInstructions 不超过 1 条
+
+---
+
+## Summary
+
+| Priority | Count | Items |
+|---|---|---|
+| P0 | 3 | R-114 ~ R-116 |
+| P1 | 1 | R-117 |
+| **Total** | **4** | R-114 ~ R-117 |
+
+## Dependency Graph
+
+```
+R-114 (策略文档) ──┐
+                    ├─→ R-116 (Prompt 重构) ─→ R-117 (验证)
+R-115 (数据注入) ──┘
+```
+
+---
+
+---
+## R-118: 修复 trace-writer 硬编码 "skip" 状态
+
+**Priority:** P0
+**Status:** done
+**Description:** `trace-writer.ts:69` 将 pronunciation-evaluator 无条件标记为 `"skip"`，改为根据 output 实际内容判断状态
+**Depends On:** none
+**Acceptance Criteria:**
+- [x] status 判定逻辑：`pronunciationEvaluation !== null && scores.overall > 0` → `"ok"`，否则 `"skip"`
+- [x] 其他 node 的状态保持 `"ok"` 不变
+- [x] `/trace` 页面发音节点不再始终显示灰色 "skipped"
+
+---
+
+## R-119: 确认 Tencent SOE 发音评估器实装
+
+**Priority:** P0
+**Status:** done
+**Description:** SOE 适配器代码已存在，确认 `.env` 配置、Factory 切换生效、端到端验证发音评分产出
+**Depends On:** R-118
+**Acceptance Criteria:**
+- [x] `.env` 中 `PRONUNCIATION_PROVIDER=tencent-soe` + 3 个 TENCENT_* 凭证已配置
+- [x] 通过 `/test/text` + audioBase64 发音频，trace 中 pronunciationEvaluation 包含真实评分
+- [x] SOE API 错误时有 graceful fallback（不阻塞 pipeline）
+
+---
+
+## R-120: 更新 text_evaluator benchmark cases
+
+**Priority:** P0
+**Status:** done
+**Description:** 补齐 `input_snapshot` 新字段（abilityScore、kgWeaknesses、enrichedTranscript），审查 53 条 criteria 对齐当前 CEFR 分级 prompt
+**Depends On:** none
+**Acceptance Criteria:**
+- [x] `input_snapshot` 新增 `abilityScore`、`kgWeaknesses`、`enrichedTranscript`、`fluencyMetrics` 字段
+- [x] 缺 C1/C2 的 scenario 补充 5-8 条 cases（目前仅 cross-level 有 C1，C2 为 0）
+- [x] 过时的 `expected_output` 更新为匹配当前 prompt 的实际输出格式
+
+---
+
+## R-121: 创建 MockPronunciationAdapter
+
+**Priority:** P1
+**Status:** done
+**Description:** 在 benchmark 中创建 mock adapter，返回固定发音分数（不调外部 API），通过依赖注入使 benchmark CLI 使用 mock
+**Depends On:** none
+**Acceptance Criteria:**
+- [x] `MockPronunciationAdapter` 实现 `PronunciationProvider` 接口
+- [x] 支持 3 档预设：`high`（整体90+）、`medium`（整体70-80）、`low`（整体50-60）
+- [x] benchmark CLI 根据 `BENCH_MOCK_PRONUNCIATION=true` 使用 mock
+- [x] 正常启动时（非 benchmark）仍使用真实 provider
+
+---
+
+## R-122: 合成 pronunciation_evaluator golden cases
+
+**Priority:** P1
+**Status:** done
+**Description:** 生成 15-20 条发音评估 node cases，覆盖不同分数段、无音频、phoneme 错误等场景
+**Depends On:** R-121
+**Acceptance Criteria:**
+- [x] 3 条 high-score cases（accuracy 90+）
+- [x] 3 条 medium-score cases（accuracy 60-80）
+- [x] 3 条 low-score cases（accuracy 30-60）
+- [x] 2 条 audioBuffer=null 的边界 cases
+- [x] 3 条含 phoneme errors 的 cases（验证音素错误映射）
+- [x] 2 条空 transcript 的鲁棒性 cases
+- [x] 每条 case 的 `node` 字段为 `pronunciation_evaluator`
+
+---
+
+## R-123: 合成 scene_evaluator golden cases
+
+**Priority:** P2
+**Status:** done
+**Description:** 生成 10-15 条场景评估 node cases，覆盖场景匹配、阶段感知、角色一致性
+**Depends On:** none
+**Acceptance Criteria:**
+- [x] 5 条不同场景匹配 cases（daily/travel/business/interview/ielts）
+- [x] 3 条阶段感知 cases（warmup/core/wrapup 不同阶段预期）
+- [x] 3 条角色一致性 cases（确保 AI 回复不跳出角色）
+- [x] 2 条边界 cases（无上下文、极短输入）
+- [x] 每条 case 的 `node` 字段为 `scene_evaluator`
+
+---
+
+## R-124: 从 trace_runs 导出历史对话
+
+**Priority:** P1
+**Status:** done
+**Description:** 从数据库 trace_runs 表选取 20 条覆盖多场景/CEFR/质量的真实对话，导出为结构化数据
+**Depends On:** none
+**Acceptance Criteria:**
+- [x] 覆盖 ≥ 3 个场景（daily/travel/business 等）
+- [x] 覆盖 ≥ 3 个 CEFR 级别（A2/B1/B2 等）
+- [x] 包含质量差异（高质量回复 + 有改进空间的回复）
+- [x] 导出脚本或手动 SQL 可复现
+
+---
+
+## R-125: 历史对话转 TurnCase + 生成 criteria
+
+**Priority:** P1
+**Status:** done
+**Description:** 将 20 条导出对话转为 TurnCase 格式，调用 LLM 补生成每条 criteria，写入 `cases/turn/real-conversations.jsonl`
+**Depends On:** R-124
+**Acceptance Criteria:**
+- [x] 每条 case 包含 `case_id`、`user_input`、`scenario`、`cefr`、`expected_response_criteria`
+- [x] 每条 case 至少 3 个 criteria 维度（correctness + teaching_quality 必须）
+- [x] 文件写入 `demo/benchmarks/cases/turn/real-conversations.jsonl`
+- [x] `turn/` 目录自动创建
+
+---
+
+## R-126: 重跑 benchmark + 验证通过率
+
+**Priority:** P0
+**Status:** done
+**Description:** 全部调整完成后运行 `tsx benchmarks/cli.ts run` + `report`，验证整体通过率 ≥ 80%
+**Depends On:** R-120, R-121, R-122, R-123, R-125
+**Acceptance Criteria:**
+- [x] `tsx demo/benchmarks/cli.ts run` 成功执行，覆盖所有 3 个 node + turn level
+- [x] 整体 pass_rate ≥ 80%
+- [x] 各维度 avg_score ≥ 3
+- [x] `tsx demo/benchmarks/cli.ts report` 产出 HTML 报告
+- [x] 无 regression（与上次 run 对比，如有）
+
+---
+
+## Summary
+
+| Priority | Count | Items |
+|---|---|---|
+| P0 | 4 | R-118 ~ R-120, R-126 |
+| P1 | 4 | R-121 ~ R-122, R-124 ~ R-125 |
+| P2 | 1 | R-123 |
+| **Total** | **9** | R-118 ~ R-126 |
+
+## Dependency Graph
+
+```
+R-118 (fix trace skip) ─→ R-119 (confirm SOE wired)
+R-120 (update text_evaluator cases) ─────────────────────┐
+R-121 (mock pronunciation adapter) ─→ R-122 (pron cases) ─┤
+R-123 (scene_evaluator cases) ────────────────────────────┼─→ R-126 (re-run benchmark)
+R-124 (export history) ─→ R-125 (convert TurnCase) ──────┘
+```
+
+---
+
+
+
+## R-127: 延长 Chain Window 超时 (800ms → 2000ms)
+
+**Priority:** P0
+**Status:** done
+**Description:** 将 `FINALIZED_PAUSE_MS` 从 800ms 改为 2000ms，给用户更多中途停顿续接窗口
+**Depends On:** none
+**Acceptance Criteria:**
+- [x] `FINALIZED_PAUSE_MS` 常量值改为 2000
+- [x] 相关日志输出反映新超时值
+- [x] 现有 finalized 回调行为不变（仅超时时长变化）
+
+---
+
+## R-128: ASRBridge 提交后保留 chunks + 合并 + isPending 状态
+
+**Priority:** P0
+**Status:** done
+**Description:** 提交后不清理 `finalizedChunks` 和 `audioChunks`，新语音到达时合并到已有数据上；新增 `isPending` 属性供 SessionPipeline 查询
+**Depends On:** R-127
+**Acceptance Criteria:**
+- [x] `finalizedCallback` 触发后 `finalizedChunks` 不立即清空
+- [x] 新 audio 到达时若处于 `isPending` 状态，新 chunk 追加到已有 chunks 末尾（text 拼接、words 合并）
+- [x] audio buffer 同样追加合并
+- [x] 新增 `get isPending(): boolean` 属性
+- [x] `isPending` 在 callback 完成后（SessionPipeline 通知）恢复为 false
+
+---
+
+## R-129: SessionPipeline 可撤回提交 + 重提交
+
+**Priority:** P0
+**Status:** done
+**Description:** SessionPipeline 追踪飞行中的 `graphRunner.run()` Promise，检测到新音频时取消旧请求并等待 ASRBridge 重新提交合并后的文本
+**Depends On:** R-128
+**Acceptance Criteria:**
+- [x] `onFinalizedText` 回调中存储当前 `run()` Promise 引用
+- [x] `onAudio` 中检测 `asrBridge.isPending === true` 时，标记当前 run 为 `cancelled`
+- [x] cancelled run 的结果不触发 TTS 播放、错误记录、trace 写入
+- [x] 合并后的新 EnrichedTranscript 通过同一 `onFinalizedText` 路径重新提交
+- [x] `/test/text` 手动文本输入路径行为不变
+
+---
+
+## R-130: 验证 + 边界处理
+
+**Priority:** P1
+**Status:** done
+**Description:** 端到端验证合并场景，处理边界情况（连续多次撤回、ASR 空结果、session 结束时 pending 状态）
+**Depends On:** R-129
+**Acceptance Criteria:**
+- [x] 用户停顿 1.5s → 继续说话 → 两句合并为完整一句提交
+- [x] 用户停顿 > 2s → 正常提交，不延迟
+- [x] 连续 2 次撤回合并正常（A → 撤回 → A+B → 撤回 → A+B+C）
+- [x] session stop() 时若有 pending run，正确清理不泄漏
+- [x] ASR 返回空文本时不触发合并逻辑
+
+---
+
+## Summary
+
+| Priority | Count | Items |
+|---|---|---|
+| P0 | 3 | R-127 ~ R-129 |
+| P1 | 1 | R-130 |
+| **Total** | **4** | R-127 ~ R-130 |
+
+## Dependency Graph
+
+```
+R-127 (延长 Chain Window 超时)
+  └─→ R-128 (ASRBridge 保留 chunks + 合并 + isPending)
+        └─→ R-129 (SessionPipeline 可撤回提交 + 重提交)
+              └─→ R-130 (验证 + 边界处理)
+```
+
+---
 *Tracked by DevFlow. Do not edit manually.*
