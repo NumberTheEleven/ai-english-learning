@@ -2212,4 +2212,75 @@ Phase 4 (依赖 ALL):
 - `mvp/server/test.html` — msgReplayOwn, msgUserTTS, msgToggleCorrection, msgConfirmCorrection, msgCancelCorrection
 
 ---
+
+## 中文→英文 AI 润色 + 朗读按钮图标化 (R-158 ~ R-162)
+
+> Source: R-158 ~ R-162
+> Design: devflow/design.md § 中文→英文 AI 润色 + 朗读按钮图标化
+
+### T-241: POST /test/polish API ✅
+**Status:** done
+**Covers:** R-158
+**Complexity:** low
+**Depends On:** none
+**Files:**
+- `mvp/server/src/server.ts` — new POST /test/polish endpoint
+
+### T-242: POST /test/cn2en API ✅
+**Status:** done
+**Covers:** R-160
+**Complexity:** low
+**Depends On:** none
+**Files:**
+- `mvp/server/src/server.ts` — new POST /test/cn2en endpoint
+
+### T-243: POST /test/suggest API ✅
+**Status:** done
+**Covers:** R-161
+**Complexity:** low
+**Depends On:** none
+**Files:**
+- `mvp/server/src/server.ts` — new POST /test/suggest endpoint
+
+### T-244: 参考区 UI + 输入框按钮 ✅
+**Status:** done
+**Covers:** R-160, R-161
+**Complexity:** medium
+**Depends On:** none
+**Files:**
+- `mvp/server/test.html` — reference panel CSS/HTML/JS, suggest-btn CSS, "我想说…" "回复建议" buttons
+
+### T-245: 场景 A "其实我想说的是…" ✅
+**Status:** done
+**Covers:** R-159
+**Complexity:** medium
+**Depends On:** T-241, T-244
+**Files:**
+- `mvp/server/test.html` — msgTogglePolish, msgConfirmPolish, msgCancelPolish, polish input/polished rows
+
+### T-246: 场景 B "我想说…" + cn2en 调用 ✅
+**Status:** done
+**Covers:** R-160
+**Complexity:** low
+**Depends On:** T-242, T-244
+**Files:**
+- `mvp/server/test.html` — openWantSay(), showReferencePanel()
+
+### T-247: 场景 C "回复建议" + suggest 调用 ✅
+**Status:** done
+**Covers:** R-161
+**Complexity:** low
+**Depends On:** T-243, T-244
+**Files:**
+- `mvp/server/test.html` — openReplySuggest(), showReferencePanel()
+
+### T-248: 朗读按钮图标化 + ASR原文/修正文本 按钮 ✅
+**Status:** done
+**Covers:** R-162
+**Complexity:** low
+**Depends On:** T-245, T-246, T-247
+**Files:**
+- `mvp/server/test.html` — renderSpeakBtn(), AI/user toolbar icons, ASR original + speak, corrected text + speak
+
+---
 *Tracked by DevFlow. Do not edit manually.*

@@ -241,6 +241,16 @@
   }
   .input-area button.reset:hover { background: #e5e7eb; }
 
+  .input-area button.suggest-btn {
+    background: #f0f9ff;
+    color: #0369a1;
+    padding: 0 10px;
+    font-size: 12px;
+    border: 1px solid #bae6fd;
+  }
+  .input-area button.suggest-btn:hover { background: #e0f2fe; }
+  .input-area button.suggest-btn:disabled { background: #f3f4f6; color: #9ca3af; border-color: #e5e7eb; }
+
 
   .input-area button.mic {
     background: #f3f4f6;
@@ -675,6 +685,108 @@
     border-color: rgba(255,255,255,0.2);
     color: rgba(255,255,255,0.8);
   }
+
+  /* ─── Reference Panel ─── */
+  .reference-panel {
+    display: none;
+    margin: 8px 20px;
+    padding: 12px 14px;
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-radius: 8px;
+    max-height: 200px;
+    overflow-y: auto;
+  }
+  .reference-panel.open { display: block; }
+  .reference-panel .ref-header {
+    font-size: 11px;
+    color: #0369a1;
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+  .reference-panel .ref-item {
+    padding: 6px 8px;
+    margin-bottom: 4px;
+    background: white;
+    border-radius: 4px;
+    font-size: 14px;
+    color: #1e293b;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .reference-panel .ref-item:last-child { margin-bottom: 0; }
+
+  /* ─── Polish Input (inside user message bubble) ─── */
+  .msg-polish-input {
+    display: none;
+    margin-top: 6px;
+  }
+  .msg-polish-input.open { display: block; }
+  .msg-polish-input textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1px solid #93c5fd;
+    font-size: 13px;
+    font-family: inherit;
+    resize: vertical;
+    min-height: 36px;
+    outline: none;
+    background: rgba(255,255,255,0.95);
+    color: #1e293b;
+  }
+  .msg-polish-input textarea:focus { border-color: #3b82f6; }
+  .msg-polish-input .polish-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .msg-polish-input .polish-actions button {
+    padding: 2px 10px;
+    border-radius: 4px;
+    border: none;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .msg-polish-input .polish-actions button.confirm {
+    background: #2563eb;
+    color: white;
+  }
+  .msg-polish-input .polish-actions button.cancel {
+    background: rgba(255,255,255,0.3);
+    color: rgba(255,255,255,0.9);
+  }
+
+  /* ─── Polished Text Row (inside user message bubble) ─── */
+  .msg-polished-text {
+    margin-top: 6px;
+    padding: 4px 8px;
+    background: rgba(34,197,94,0.15);
+    border-left: 2px solid #22c55e;
+    border-radius: 0 4px 4px 0;
+    font-size: 13px;
+    color: rgba(255,255,255,0.9);
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .msg-polished-text.open { display: flex; }
+
+  /* ─── Speak Button (icon only) ─── */
+  .speak-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 16px;
+    padding: 2px 4px;
+    border-radius: 4px;
+    transition: background 0.15s;
+    line-height: 1;
+  }
+  .speak-btn:hover { background: rgba(0,0,0,0.1); }
+  .speak-btn.playing { color: #2563eb; }
 </style>
 </head>
 <body>
@@ -715,9 +827,16 @@
   <span class="asr-interim" id="asrInterim"></span>
 </div>
 
+<div class="reference-panel" id="referencePanel">
+  <div class="ref-header" id="refHeader"></div>
+  <div id="refContent"></div>
+</div>
+
 <div class="input-area">
   <button class="mic" id="micBtn" onclick="toggleASR()" title="点击说话（Fun-ASR）">🎤</button>
   <textarea id="input" placeholder="输入英文文本或点击 🎤 说话...（Enter 发送，Shift+Enter 换行）" autofocus></textarea>
+  <button class="suggest-btn" id="btnWantSay" onclick="openWantSay()" title="输入中文，帮你翻译成英文">我想说…</button>
+  <button class="suggest-btn" id="btnReplySuggest" onclick="openReplySuggest()" title="不知道回什么？获取回复建议">回复建议</button>
   <button id="sendBtn" onclick="send()">发送</button>
   <button class="reset" onclick="reset()">重置</button>
 </div>
@@ -773,6 +892,7 @@ let pendingText = '';                    // Text captured at Stage 1 trigger
 // Audio chunk capture for pronunciation evaluation
 let audioChunks = [];                    // Collected Float32Array chunks during recording
 let currentBlobUrl = null;               // Most recent recording blob URL for cleanup
+let referencePanel = { visible: false, content: null, contentType: null };
 
 const PARAFORMER_WS_URL = `ws://${location.host}/asr-relay`;
 const PARAFORMER_MODEL = 'fun-asr-realtime';
@@ -1513,6 +1633,11 @@ async function send(fromASR = false) {
     currentBlobUrl = null;
   }
 
+  // Generate blob URL for local playback (before clearing chunks)
+  const wavBlob = encodeWAVBlob(audioChunks, audioContext?.sampleRate || TARGET_SAMPLE_RATE);
+  const blobUrl = wavBlob ? URL.createObjectURL(wavBlob) : null;
+  if (blobUrl) currentBlobUrl = blobUrl;
+
   // Add user message
   addMessage('user', text, null, null, null, fromASR, null, blobUrl);
 
@@ -1526,10 +1651,6 @@ async function send(fromASR = false) {
   try {
     // Encode captured audio as base64 WAV for pronunciation evaluation
     const audioBase64 = encodeWAV(audioChunks, audioContext?.sampleRate || TARGET_SAMPLE_RATE);
-    // Generate blob URL for local playback before clearing chunks
-    const wavBlob = encodeWAVBlob(audioChunks, audioContext?.sampleRate || TARGET_SAMPLE_RATE);
-    const blobUrl = wavBlob ? URL.createObjectURL(wavBlob) : null;
-    if (blobUrl) currentBlobUrl = blobUrl;
     audioChunks = [];
 
     const startTime = Date.now();
@@ -1650,7 +1771,7 @@ function buildAIMessage(container, text, meta, corrections, trace, enrichedTrans
   const toolbar = document.createElement('div');
   toolbar.className = 'msg-toolbar';
   toolbar.innerHTML =
-    `<button onclick="msgReplay('${msgId}')">🔊 重读</button>` +
+    `<button onclick="msgReplay('${msgId}')" title="朗读">🔊</button>` +
     `<button id="btn-orig-${msgId}" onclick="msgToggleOriginal('${msgId}')">📝 原文</button>` +
     `<button id="btn-trans-${msgId}" onclick="msgToggleTranslation('${msgId}')">🌐 翻译</button>`;
   container.appendChild(toolbar);
@@ -1746,6 +1867,10 @@ function buildUserMessage(container, text, meta, blobUrl) {
     correctedText: null,
     showCorrectionEdit: false,
     showCorrected: false,
+    chineseIntent: null,
+    polishedText: null,
+    showPolished: false,
+    showPolishInput: false,
   });
 
   // Row 1: Waveform bar (only when audio is available)
@@ -1765,7 +1890,13 @@ function buildUserMessage(container, text, meta, blobUrl) {
   // Row 2: Original text (always visible, read-only)
   const origDiv = document.createElement('div');
   origDiv.className = 'msg-original';
-  origDiv.textContent = text;
+  origDiv.style.display = 'flex';
+  origDiv.style.alignItems = 'center';
+  origDiv.style.justifyContent = 'space-between';
+  const origSpan = document.createElement('span');
+  origSpan.textContent = text;
+  origDiv.appendChild(origSpan);
+  origDiv.appendChild(renderSpeakBtn(text));
   container.appendChild(origDiv);
 
   // Row 3: Correction edit row (hidden by default)
@@ -1787,7 +1918,25 @@ function buildUserMessage(container, text, meta, blobUrl) {
   correctedDiv.style.display = 'none';
   container.appendChild(correctedDiv);
 
-  // Row 5: Translation (hidden by default)
+  // Row 5: Polish input (hidden by default)
+  const polishInput = document.createElement('div');
+  polishInput.className = 'msg-polish-input';
+  polishInput.id = `polish-input-${msgId}`;
+  polishInput.innerHTML =
+    `<textarea id="polish-textarea-${msgId}" placeholder="输入你想表达的中文…"></textarea>` +
+    `<div class="polish-actions">` +
+    `<button class="confirm" onclick="msgConfirmPolish('${msgId}')">✓ 确认</button>` +
+    `<button class="cancel" onclick="msgCancelPolish('${msgId}')">✕ 取消</button>` +
+    `</div>`;
+  container.appendChild(polishInput);
+
+  // Row 6: Polished text display (hidden by default)
+  const polishedDiv = document.createElement('div');
+  polishedDiv.className = 'msg-polished-text';
+  polishedDiv.id = `polished-${msgId}`;
+  container.appendChild(polishedDiv);
+
+  // Row 7: Translation (hidden by default)
   const transDiv = document.createElement('div');
   transDiv.className = 'msg-translation';
   transDiv.id = `trans-${msgId}`;
@@ -1806,11 +1955,12 @@ function buildUserMessage(container, text, meta, blobUrl) {
   toolbar.className = 'msg-toolbar';
   let toolbarHtml = '';
   if (blobUrl) {
-    toolbarHtml += `<button onclick="msgReplayOwn('${msgId}')">🔊 回放</button>`;
+    toolbarHtml += `<button onclick="msgReplayOwn('${msgId}')" title="回放">🔊</button>`;
   }
   toolbarHtml +=
-    `<button id="btn-tts-${msgId}" onclick="msgUserTTS('${msgId}')">🔊 TTS</button>` +
+    `<button id="btn-tts-${msgId}" onclick="msgUserTTS('${msgId}')" title="朗读">🔊</button>` +
     `<button id="btn-correct-${msgId}" onclick="msgToggleCorrection('${msgId}')">✏️ 修正</button>` +
+    `<button id="btn-polish-${msgId}" onclick="msgTogglePolish('${msgId}')">其实我想说的是…</button>` +
     `<button id="btn-trans-${msgId}" onclick="msgToggleTranslation('${msgId}')">🌐 翻译</button>`;
   toolbar.innerHTML = toolbarHtml;
   container.appendChild(toolbar);
@@ -1881,8 +2031,14 @@ function msgConfirmCorrection(msgId) {
     state.correctedText = corrected;
     state.showCorrected = true;
     if (correctedDiv) {
-      correctedDiv.textContent = corrected;
-      correctedDiv.style.display = 'block';
+      correctedDiv.textContent = '';
+      const span = document.createElement('span');
+      span.textContent = corrected;
+      correctedDiv.appendChild(span);
+      correctedDiv.appendChild(renderSpeakBtn(corrected));
+      correctedDiv.style.display = 'flex';
+      correctedDiv.style.alignItems = 'center';
+      correctedDiv.style.justifyContent = 'space-between';
     }
   } else {
     state.correctedText = null;
@@ -1901,6 +2057,208 @@ function msgCancelCorrection(msgId) {
   const editRow = document.getElementById(`correction-edit-${msgId}`);
   const btn = document.getElementById(`btn-correct-${msgId}`);
   if (editRow) editRow.classList.remove('open');
+  if (btn) btn.classList.remove('active');
+}
+
+// ─── Reference Panel ───
+
+function renderSpeakBtn(text) {
+  const btn = document.createElement('button');
+  btn.className = 'speak-btn';
+  btn.title = '朗读';
+  btn.textContent = '🔊';
+  btn.onclick = (e) => {
+    e.stopPropagation();
+    if (text) playTTS(text);
+  };
+  return btn;
+}
+
+function showReferencePanel(header, items, type) {
+  referencePanel.visible = true;
+  referencePanel.content = items;
+  referencePanel.contentType = type;
+  const panel = document.getElementById('referencePanel');
+  const headerEl = document.getElementById('refHeader');
+  const contentEl = document.getElementById('refContent');
+  if (!panel || !headerEl || !contentEl) return;
+
+  headerEl.textContent = header;
+  contentEl.innerHTML = '';
+
+  const list = Array.isArray(items) ? items : [items];
+  for (const item of list) {
+    const row = document.createElement('div');
+    row.className = 'ref-item';
+    const span = document.createElement('span');
+    span.textContent = item;
+    row.appendChild(span);
+    row.appendChild(renderSpeakBtn(item));
+    contentEl.appendChild(row);
+  }
+
+  panel.classList.add('open');
+}
+
+function hideReferencePanel() {
+  referencePanel.visible = false;
+  referencePanel.content = null;
+  referencePanel.contentType = null;
+  const panel = document.getElementById('referencePanel');
+  if (panel) panel.classList.remove('open');
+}
+
+// ─── Scene B: "我想说…" ───
+
+async function openWantSay() {
+  const chineseText = prompt('请输入你想表达的中文：');
+  if (!chineseText?.trim()) return;
+
+  const btn = document.getElementById('btnWantSay');
+  if (btn) { btn.disabled = true; btn.textContent = '翻译中…'; }
+
+  try {
+    const res = await fetch('/test/cn2en', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chineseText: chineseText.trim(), cefrLevel: currentCefr }),
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+
+    showReferencePanel('翻译参考', [data.englishText], 'cn2en');
+  } catch (err) {
+    alert('翻译请求失败：' + err.message);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '我想说…'; }
+  }
+}
+
+// ─── Scene C: "回复建议" ───
+
+async function openReplySuggest() {
+  const btn = document.getElementById('btnReplySuggest');
+  if (btn) { btn.disabled = true; btn.textContent = '生成中…'; }
+
+  try {
+    // Collect recent conversation context (last 6 messages)
+    const messages = [];
+    const msgDivs = chat.querySelectorAll('.msg.ai, .msg.user');
+    const recent = Array.from(msgDivs).slice(-6);
+    for (const div of recent) {
+      const msgId = div.dataset.msgId;
+      const state = msgStates.get(msgId);
+      if (state) {
+        messages.push({
+          role: div.classList.contains('ai') ? 'assistant' : 'user',
+          text: state.text,
+        });
+      }
+    }
+
+    const res = await fetch('/test/suggest', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ context: messages, cefrLevel: currentCefr }),
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+
+    showReferencePanel('回复建议（仅供参考）', data.suggestions, 'suggestions');
+  } catch (err) {
+    alert('获取建议失败：' + err.message);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '回复建议'; }
+  }
+}
+
+// ─── Scene A: "其实我想说的是…" ───
+
+function msgTogglePolish(msgId) {
+  const state = msgStates.get(msgId);
+  if (!state) return;
+
+  state.showPolishInput = !state.showPolishInput;
+  const editRow = document.getElementById(`polish-input-${msgId}`);
+  const btn = document.getElementById(`btn-polish-${msgId}`);
+  if (!editRow || !btn) return;
+
+  if (state.showPolishInput) {
+    editRow.classList.add('open');
+    btn.classList.add('active');
+    const textarea = document.getElementById(`polish-textarea-${msgId}`);
+    if (textarea && !textarea.value) {
+      textarea.value = state.chineseIntent || '';
+    }
+  } else {
+    editRow.classList.remove('open');
+    btn.classList.remove('active');
+  }
+}
+
+async function msgConfirmPolish(msgId) {
+  const state = msgStates.get(msgId);
+  if (!state) return;
+
+  const textarea = document.getElementById(`polish-textarea-${msgId}`);
+  if (!textarea) return;
+
+  const chineseIntent = textarea.value.trim();
+  const inputRow = document.getElementById(`polish-input-${msgId}`);
+  const btn = document.getElementById(`btn-polish-${msgId}`);
+  const polishedDiv = document.getElementById(`polished-${msgId}`);
+
+  // Hide input row
+  state.showPolishInput = false;
+  if (inputRow) inputRow.classList.remove('open');
+  if (btn) btn.classList.remove('active');
+
+  if (!chineseIntent) return;
+
+  state.chineseIntent = chineseIntent;
+
+  // Show loading
+  if (polishedDiv) {
+    polishedDiv.style.display = 'flex';
+    polishedDiv.textContent = '润色中…';
+  }
+
+  try {
+    const res = await fetch('/test/polish', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ originalText: state.text, chineseIntent, cefrLevel: currentCefr }),
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+
+    state.polishedText = data.polishedText;
+    state.showPolished = true;
+
+    if (polishedDiv) {
+      polishedDiv.textContent = '';
+      const span = document.createElement('span');
+      span.textContent = data.polishedText;
+      polishedDiv.appendChild(span);
+      polishedDiv.appendChild(renderSpeakBtn(data.polishedText));
+      polishedDiv.classList.add('open');
+    }
+  } catch (err) {
+    if (polishedDiv) {
+      polishedDiv.textContent = '润色失败：' + err.message;
+      polishedDiv.style.color = '#ef4444';
+    }
+  }
+}
+
+function msgCancelPolish(msgId) {
+  const state = msgStates.get(msgId);
+  if (!state) return;
+
+  state.showPolishInput = false;
+  const inputRow = document.getElementById(`polish-input-${msgId}`);
+  const btn = document.getElementById(`btn-polish-${msgId}`);
+  if (inputRow) inputRow.classList.remove('open');
   if (btn) btn.classList.remove('active');
 }
 
