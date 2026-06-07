@@ -277,7 +277,7 @@ app.post("/sessions/:id/text", async (c) => {
   }
 
   // Verify caller owns this session
-  if (userId != null && handle.meta.userId !== userId) {
+  if (userId == null || handle.meta.userId !== userId) {
     return c.json({ error: "Forbidden" }, 403);
   }
 
