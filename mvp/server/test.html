@@ -1,0 +1,2251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MVP 测试控制台</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif; background: #f5f5f5; color: #333; height: 100vh; display: flex; flex-direction: column; }
+
+  .header {
+    padding: 12px 20px;
+    background: #fff;
+    border-bottom: 1px solid #e0e0e0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .header h1 { font-size: 16px; font-weight: 600; color: #1a1a1a; }
+  .header .status { font-size: 12px; color: #999; }
+  .header .status.ok { color: #22c55e; }
+  .header .round { font-size: 12px; color: #666; background: #f3f4f6; padding: 2px 8px; border-radius: 4px; }
+
+  .chat {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .msg {
+    max-width: 80%;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 14px;
+    line-height: 1.5;
+    animation: fadeIn 0.2s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .msg.user {
+    align-self: flex-end;
+    background: #1d4ed8;
+    color: white;
+    border-bottom-right-radius: 4px;
+  }
+
+  .msg.ai {
+    align-self: flex-start;
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-bottom-left-radius: 4px;
+    max-width: 95%;
+  }
+
+  .msg .meta {
+    font-size: 11px;
+    color: #999;
+    margin-top: 6px;
+  }
+  .msg.user .meta { color: rgba(255,255,255,0.6); }
+
+  .msg .corrections {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #e5e7eb;
+    font-size: 12px;
+    color: #92400e;
+  }
+  .msg .corrections .error-item { margin-bottom: 4px; }
+
+  /* ─── AI Message: Waveform Bar ─── */
+  .msg-wavebar {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 22px;
+    cursor: pointer;
+    padding: 2px 0;
+  }
+  .msg-wavebar .wf-bar {
+    width: 3px;
+    background: #93c5fd;
+    border-radius: 2px;
+    transition: background 0.2s;
+  }
+  .msg-wavebar:hover .wf-bar { background: #3b82f6; }
+  .msg-wavebar .wf-bar:nth-child(1) { height: 7px; animation-delay: 0s; }
+  .msg-wavebar .wf-bar:nth-child(2) { height: 14px; animation-delay: 0.12s; }
+  .msg-wavebar .wf-bar:nth-child(3) { height: 9px; animation-delay: 0.24s; }
+  .msg-wavebar .wf-bar:nth-child(4) { height: 18px; animation-delay: 0.36s; }
+  .msg-wavebar .wf-bar:nth-child(5) { height: 11px; animation-delay: 0.48s; }
+  .msg-wavebar .wf-bar:nth-child(6) { height: 15px; animation-delay: 0.6s; }
+  .msg-wavebar .wf-bar:nth-child(7) { height: 8px; animation-delay: 0.72s; }
+  .msg-wavebar .wf-bar {
+    animation: wf-breathe 2.2s ease-in-out infinite;
+  }
+  @keyframes wf-breathe {
+    0%, 100% { transform: scaleY(1); }
+    50% { transform: scaleY(0.45); }
+  }
+
+  /* ─── AI Message: Original Text Row ─── */
+  .msg-original {
+    display: none;
+    margin-top: 6px;
+    font-size: 14px;
+    color: #374151;
+    line-height: 1.5;
+    padding: 6px 10px;
+    background: #f9fafb;
+    border-radius: 6px;
+    border: 1px solid #f3f4f6;
+  }
+
+  /* ─── AI Message: Translation Row ─── */
+  .msg-translation {
+    display: none;
+    margin-top: 6px;
+    padding: 8px 10px;
+    background: #faf5ff;
+    border-radius: 6px;
+    border: 1px solid #f3e8ff;
+  }
+  .msg-translation .trans-text {
+    font-size: 13px;
+    color: #6b21a8;
+    line-height: 1.5;
+    margin-bottom: 6px;
+  }
+  .msg-translation .trans-keywords {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .msg-translation .kw-tag {
+    font-size: 11px;
+    background: #fff;
+    border: 1px solid #e9d5ff;
+    border-radius: 4px;
+    padding: 2px 8px;
+    color: #7c3aed;
+    line-height: 1.5;
+  }
+  .msg-translation .kw-tag .kw-word { font-weight: 600; color: #4c1d95; }
+
+  /* ─── AI Message: Bottom Toolbar ─── */
+  .msg-toolbar {
+    display: flex;
+    gap: 4px;
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px solid #f3f4f6;
+  }
+  .msg-toolbar button {
+    background: none;
+    border: 1px solid #e5e7eb;
+    border-radius: 4px;
+    padding: 3px 10px;
+    font-size: 11px;
+    color: #6b7280;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .msg-toolbar button:hover { background: #f3f4f6; color: #374151; }
+  .msg-toolbar button.active { background: #eff6ff; border-color: #2563eb; color: #1d4ed8; }
+
+  .msg.system {
+    align-self: center;
+    background: transparent;
+    color: #999;
+    font-size: 12px;
+    padding: 4px 12px;
+  }
+
+  .typing {
+    align-self: flex-start;
+    padding: 12px 16px;
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 12px;
+    border-bottom-left-radius: 4px;
+    color: #999;
+    font-size: 14px;
+  }
+  .typing::after {
+    content: '...';
+    animation: dots 1.5s infinite;
+  }
+  @keyframes dots {
+    0%, 20% { content: '.'; }
+    40% { content: '..'; }
+    60%, 100% { content: '...'; }
+  }
+
+  .input-area {
+    padding: 16px 20px;
+    background: #fff;
+    border-top: 1px solid #e0e0e0;
+    display: flex;
+    gap: 8px;
+  }
+
+  .input-area textarea {
+    flex: 1;
+    background: #f9fafb;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: #333;
+    font-size: 14px;
+    font-family: inherit;
+    resize: none;
+    height: 44px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .input-area textarea:focus { border-color: #2563eb; }
+
+  .input-area button {
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 0 20px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s;
+    white-space: nowrap;
+  }
+  .input-area button:hover { background: #1d4ed8; }
+  .input-area button:disabled { background: #d1d5db; color: #9ca3af; cursor: not-allowed; }
+
+  .input-area button.reset {
+    background: #f3f4f6;
+    color: #374151;
+    padding: 0 12px;
+  }
+  .input-area button.reset:hover { background: #e5e7eb; }
+
+
+  .input-area button.mic {
+    background: #f3f4f6;
+    padding: 0 14px;
+    font-size: 18px;
+    line-height: 1;
+  }
+  .input-area button.mic:hover { background: #e5e7eb; }
+  .input-area button.mic.recording {
+    background: #dc2626;
+    color: white;
+    animation: pulse 1.2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(220,38,38,0.4); }
+    50% { box-shadow: 0 0 0 8px rgba(220,38,38,0); }
+  }
+
+  .asr-bar {
+    padding: 4px 20px 6px;
+    background: #f9fafb;
+    border-top: 1px solid #e5e7eb;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 24px;
+  }
+  .asr-bar .asr-status { font-size: 11px; color: #9ca3af; }
+  .asr-bar .asr-status.listening { color: #ef4444; }
+  .asr-bar .asr-interim {
+    font-size: 12px;
+    color: #6b7280;
+    font-style: italic;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .msg.user.from-asr {
+    position: relative;
+  }
+  .msg.user.from-asr::before {
+    content: '🎤';
+    margin-right: 6px;
+    font-size: 12px;
+  }
+
+  .audio-bar {
+    padding: 4px 20px 8px;
+    background: #f9fafb;
+    border-top: 1px solid #e5e7eb;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .audio-bar .tts-status {
+    font-size: 11px;
+    color: #9ca3af;
+  }
+  .audio-bar .tts-status.playing { color: #22c55e; }
+  .audio-bar .tts-status.loading { color: #f59e0b; }
+  .audio-bar .tts-status.error { color: #ef4444; }
+  .audio-bar button {
+    background: #fff;
+    border: 1px solid #d1d5db;
+    color: #6b7280;
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .audio-bar button:hover { background: #f3f4f6; color: #374151; }
+
+  /* ─── Trace Panel ─── */
+  .trace-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 8px;
+    padding: 4px 10px;
+    background: #f9fafb;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    color: #6b7280;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .trace-toggle:hover { background: #f3f4f6; color: #374151; border-color: #9ca3af; }
+  .trace-toggle .arrow { transition: transform 0.2s; display: inline-block; }
+  .trace-toggle.open .arrow { transform: rotate(90deg); }
+
+  .trace-panel {
+    display: none;
+    margin-top: 8px;
+    padding: 12px;
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    animation: fadeIn 0.2s ease;
+  }
+  .trace-panel.open { display: block; }
+
+  .trace-panel .gantt-section { margin-bottom: 12px; }
+  .trace-panel .gantt-section h4 { font-size: 11px; color: #9ca3af; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* ASR Confidence */
+  .asr-na { font-size: 11px; color: #9ca3af; font-style: italic; }
+  .asr-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .asr-label { font-size: 11px; color: #6b7280; min-width: 50px; }
+  .asr-track { flex: 1; height: 6px; background: #e5e7eb; border-radius: 3px; overflow: hidden; }
+  .asr-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+  .asr-fill.high { background: #22c55e; }
+  .asr-fill.medium { background: #f59e0b; }
+  .asr-fill.low { background: #ef4444; }
+  .asr-value { font-size: 11px; color: #6b7280; min-width: 36px; text-align: right; font-variant-numeric: tabular-nums; }
+  .asr-words { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 6px; }
+  .asr-word { font-size: 11px; padding: 2px 5px; border-radius: 3px; cursor: default; }
+  .asr-word.high { background: #d1fae5; color: #065f46; border: 1px solid #6ee7b7; }
+  .asr-word.medium { background: #fef3c7; color: #92400e; border: 1px solid #fbbf24; }
+  .asr-word.low { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+  .asr-note { font-size: 11px; padding: 4px 8px; border-radius: 4px; }
+  .asr-note.medium { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+
+  .trace-nodes {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 12px;
+  }
+
+  .node-card {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+  .node-card:hover { border-color: #9ca3af; }
+
+  .node-card .node-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+  .node-card .node-icon { font-size: 13px; }
+  .node-card .node-name { flex: 1; color: #374151; font-weight: 500; }
+  .node-card .node-badge {
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 10px;
+    font-weight: 600;
+  }
+  .node-card .node-badge.ok { background: #d1fae5; color: #065f46; }
+  .node-card .node-badge.skip { background: #e0e7ff; color: #4338ca; }
+  .node-card .node-badge.slow { background: #fef3c7; color: #92400e; }
+  .node-card .node-badge.fast { background: #d1fae5; color: #047857; }
+  .node-card .node-ms { color: #9ca3af; font-size: 10px; font-variant-numeric: tabular-nums; }
+
+  .node-card .node-detail {
+    display: none;
+    padding: 8px;
+    border-top: 1px solid #e5e7eb;
+    background: #f9fafb;
+  }
+  .node-card.expanded .node-detail { display: block; }
+
+  .node-detail .io-cols {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .node-detail .io-col h5 {
+    font-size: 11px;
+    color: #9ca3af;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+    letter-spacing: 0.5px;
+  }
+  .node-detail .io-col pre {
+    font-size: 11px;
+    color: #6b7280;
+    background: #f3f4f6;
+    border: 1px solid #e5e7eb;
+    border-radius: 4px;
+    padding: 8px;
+    overflow-x: auto;
+    max-height: 300px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  /* ─── Stacked bar ─── */
+  .stacked-bar {
+    display: flex;
+    height: 16px;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 8px;
+    border: 1px solid #d1d5db;
+  }
+  .stacked-bar .bar-seg {
+    transition: opacity 0.2s;
+    position: relative;
+  }
+  .stacked-bar .bar-seg:hover { opacity: 0.8; }
+  .stacked-bar .bar-tooltip {
+    display: none;
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #374151;
+    color: #fff;
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+    margin-bottom: 4px;
+    z-index: 10;
+    pointer-events: none;
+  }
+  .stacked-bar .bar-seg:hover .bar-tooltip { display: block; }
+
+  /* ─── Scenario Selector ─── */
+  .scenario-bar {
+    padding: 8px 20px;
+    background: #f9fafb;
+    border-bottom: 1px solid #e5e7eb;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .scenario-bar .sc-label {
+    font-size: 11px;
+    color: #9ca3af;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+  .scenario-pills {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    flex: 1;
+  }
+  .scenario-pill {
+    background: #fff;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    padding: 5px 12px;
+    font-size: 11px;
+    color: #6b7280;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+  .scenario-pill:hover { background: #f3f4f6; color: #374151; border-color: #9ca3af; }
+  .scenario-pill.active { background: #eff6ff; border-color: #2563eb; color: #1d4ed8; }
+  .scenario-pill .pill-cefr {
+    font-size: 9px;
+    color: #9ca3af;
+    margin-left: 4px;
+  }
+  .scenario-pill.active .pill-cefr { color: #3b82f6; }
+
+  .scenario-info {
+    display: none;
+    padding: 10px 20px;
+    background: #fff;
+    border-bottom: 1px solid #e5e7eb;
+    flex-shrink: 0;
+  }
+  .scenario-info.open { display: flex; gap: 16px; align-items: flex-start; }
+
+  /* ─── CEFR Level Selector ─── */
+  .cefr-bar {
+    padding: 6px 20px;
+    background: #f9fafb;
+    border-bottom: 1px solid #e5e7eb;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .cefr-bar .cefr-label {
+    font-size: 11px;
+    color: #9ca3af;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+  .cefr-pills {
+    display: flex;
+    gap: 4px;
+  }
+  .cefr-pill {
+    background: #fff;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 11px;
+    color: #6b7280;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+  .cefr-pill:hover { background: #f3f4f6; color: #374151; border-color: #9ca3af; }
+  .cefr-pill.active { background: #eff6ff; border-color: #2563eb; color: #1d4ed8; }
+  .scenario-info .si-main { flex: 1; }
+  .scenario-info .si-name { font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 2px; }
+  .scenario-info .si-role { font-size: 11px; color: #6b7280; margin-bottom: 6px; }
+  .scenario-info .si-tags { display: flex; gap: 4px; flex-wrap: wrap; }
+  .scenario-info .si-tag {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 3px;
+    background: #f3f4f6;
+    color: #6b7280;
+    border: 1px solid #e5e7eb;
+  }
+  .scenario-info .si-opening {
+    font-size: 12px;
+    color: #047857;
+    background: #ecfdf5;
+    border-left: 2px solid #22c55e;
+    padding: 6px 10px;
+    border-radius: 0 6px 6px 0;
+    max-width: 500px;
+    line-height: 1.5;
+  }
+  .scenario-info .si-close {
+    background: none;
+    border: 1px solid #d1d5db;
+    color: #9ca3af;
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-size: 10px;
+    cursor: pointer;
+  }
+  .scenario-info .si-close:hover { background: #f3f4f6; color: #6b7280; }
+
+  /* ─── User Message: Waveform Bar (reuses .msg-wavebar) ─── */
+
+  /* ─── User Message: Original Text (always visible) ─── */
+  .msg.user .msg-original {
+    display: block;
+    color: rgba(255,255,255,0.9);
+    background: rgba(255,255,255,0.1);
+    border-color: rgba(255,255,255,0.15);
+  }
+
+  /* ─── User Message: Correction Edit Row ─── */
+  .msg-correction-edit {
+    display: none;
+    margin-top: 6px;
+  }
+  .msg-correction-edit.open { display: block; }
+  .msg-correction-edit textarea {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 4px;
+    font-size: 13px;
+    font-family: inherit;
+    resize: vertical;
+    min-height: 36px;
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+    outline: none;
+  }
+  .msg-correction-edit textarea:focus { border-color: #93c5fd; }
+  .msg-correction-edit .correction-actions {
+    display: flex;
+    gap: 4px;
+    margin-top: 4px;
+  }
+  .msg-correction-edit .correction-actions button {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    background: rgba(255,255,255,0.2);
+    border: 1px solid rgba(255,255,255,0.3);
+    color: #fff;
+  }
+  .msg-correction-edit .correction-actions button:hover {
+    background: rgba(255,255,255,0.3);
+  }
+
+  /* ─── User Message: Corrected Text Display ─── */
+  .msg-corrected-text {
+    margin-top: 6px;
+    padding: 4px 8px;
+    background: rgba(255,255,255,0.2);
+    border-left: 2px solid #6ee7b7;
+    border-radius: 0 4px 4px 0;
+    font-size: 13px;
+    color: #fff;
+  }
+
+  /* ─── User Message Toolbar ─── */
+  .msg.user .msg-toolbar {
+    border-top-color: rgba(255,255,255,0.2);
+  }
+  .msg.user .msg-toolbar button {
+    color: rgba(255,255,255,0.7);
+    border-color: rgba(255,255,255,0.2);
+  }
+  .msg.user .msg-toolbar button:hover {
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+  }
+
+  /* ─── User Message Translation ─── */
+  .msg.user .msg-translation {
+    background: rgba(255,255,255,0.1);
+    border-color: rgba(255,255,255,0.15);
+  }
+  .msg.user .msg-translation .trans-text {
+    color: rgba(255,255,255,0.85);
+  }
+  .msg.user .msg-translation .kw-tag {
+    background: rgba(255,255,255,0.15);
+    border-color: rgba(255,255,255,0.2);
+    color: rgba(255,255,255,0.8);
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>MVP 测试控制台</h1>
+  <span class="round" id="roundBadge">第 0 轮</span>
+  <span class="status" id="status">连接中...</span>
+</div>
+
+<div class="scenario-bar">
+  <span class="sc-label">场景：</span>
+  <div class="scenario-pills" id="scenarioPills">
+    <span style="font-size:11px;color:#9ca3af;">加载中...</span>
+  </div>
+</div>
+
+<div class="scenario-info" id="scenarioInfo"></div>
+
+<div class="cefr-bar">
+  <span class="cefr-label">英语等级：</span>
+  <div class="cefr-pills" id="cefrPills"></div>
+</div>
+
+<div class="chat" id="chat">
+</div>
+
+<div class="audio-bar">
+  <span class="tts-status" id="ttsStatus">TTS：空闲</span>
+  <button onclick="stopTTS()">停止</button>
+  <label style="font-size:11px;color:#9ca3af;margin-left:8px;">
+    <input type="checkbox" id="autoTTS" checked style="margin-right:4px;"> 自动播放
+  </label>
+</div>
+
+<div class="asr-bar">
+  <span class="asr-status" id="asrStatus">ASR：空闲</span>
+  <span class="asr-interim" id="asrInterim"></span>
+</div>
+
+<div class="input-area">
+  <button class="mic" id="micBtn" onclick="toggleASR()" title="点击说话（Fun-ASR）">🎤</button>
+  <textarea id="input" placeholder="输入英文文本或点击 🎤 说话...（Enter 发送，Shift+Enter 换行）" autofocus></textarea>
+  <button id="sendBtn" onclick="send()">发送</button>
+  <button class="reset" onclick="reset()">重置</button>
+</div>
+
+<script>
+const chat = document.getElementById('chat');
+const input = document.getElementById('input');
+const sendBtn = document.getElementById('sendBtn');
+const status = document.getElementById('status');
+const roundBadge = document.getElementById('roundBadge');
+const ttsStatus = document.getElementById('ttsStatus');
+const autoTTSCheckbox = document.getElementById('autoTTS');
+let round = 0;
+let sending = false;
+
+// ─── AI Message State ───
+const msgStates = new Map(); // msgId -> { text, showOriginal, showTranslation, translationData }
+let msgIdCounter = 0;
+
+// ─── ASR (Fun-ASR via DashScope WebSocket) ───
+const micBtn = document.getElementById('micBtn');
+const asrStatus = document.getElementById('asrStatus');
+const asrInterim = document.getElementById('asrInterim');
+let isListening = false;
+
+// Audio capture
+let mediaStream = null;
+let audioContext = null;
+let sourceNode = null;
+let processorNode = null;
+
+// Fun-ASR WebSocket
+let asrWs = null;
+let asrTaskId = '';
+let asrTaskStarted = false;
+
+// VAD (Voice Activity Detection) — client-side silence detection
+const VAD_SILENCE_THRESHOLD = 0.02;      // RMS below this = silence
+const VAD_SILENCE_DURATION_MS = 1500;    // Stage 1: mark pending after 1.5s silence
+const VAD_PENDING_GRACE_MS = 2000;      // Stage 2: confirm finalize after another 2s (3.5s total)
+const VAD_MIN_SPEECH_FRAMES = 3;         // require N frames above threshold to start counting silence
+let vadLastSpeechTime = 0;
+let vadSilenceTimer = null;
+let vadSpeechFrameCount = 0;
+let lastInterimText = '';
+let asrEnding = false;                   // true when finish-task sent, waiting for ASR to respond
+let asrSafetyTimer = null;               // safety timeout from autoStopASR
+
+// Two-stage VAD pending state
+let vadPendingTimer = null;              // Stage 2 confirmation timer
+let pendingText = '';                    // Text captured at Stage 1 trigger
+
+// Audio chunk capture for pronunciation evaluation
+let audioChunks = [];                    // Collected Float32Array chunks during recording
+let currentBlobUrl = null;               // Most recent recording blob URL for cleanup
+
+const PARAFORMER_WS_URL = `ws://${location.host}/asr-relay`;
+const PARAFORMER_MODEL = 'fun-asr-realtime';
+const TARGET_SAMPLE_RATE = 16000;
+
+function float32ToInt16PCM(float32Array) {
+  const int16 = new Int16Array(float32Array.length);
+  for (let i = 0; i < float32Array.length; i++) {
+    const sample = Math.max(-1, Math.min(1, float32Array[i]));
+    int16[i] = sample < 0 ? sample * 32768 : sample * 32767;
+  }
+  return int16;
+}
+
+// Encode collected Float32Array chunks as a 16-bit PCM WAV file, returned as base64 string.
+// Returns null if no audio data was collected.
+function encodeWAV(chunks, sampleRate) {
+  if (!chunks || chunks.length === 0) return null;
+
+  // Concatenate all chunks into one Float32Array
+  let totalLen = 0;
+  for (const c of chunks) totalLen += c.length;
+  const merged = new Float32Array(totalLen);
+  let offset = 0;
+  for (const c of chunks) {
+    merged.set(c, offset);
+    offset += c.length;
+  }
+
+  // Convert to 16-bit PCM
+  const pcm = float32ToInt16PCM(merged);
+  const dataLen = pcm.byteLength;
+
+  // Build WAV header
+  const header = new ArrayBuffer(44);
+  const view = new DataView(header);
+  writeStr(view, 0, 'RIFF');
+  view.setUint32(4, 36 + dataLen, true);
+  writeStr(view, 8, 'WAVE');
+  writeStr(view, 12, 'fmt ');
+  view.setUint32(16, 16, true);          // PCM
+  view.setUint16(20, 1, true);           // format
+  view.setUint16(22, 1, true);           // mono
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true); // byte rate
+  view.setUint16(32, 2, true);           // block align
+  view.setUint16(34, 16, true);          // bits per sample
+  writeStr(view, 36, 'data');
+  view.setUint32(40, dataLen, true);
+
+  // Merge header + PCM data and convert to base64
+  const wav = new Uint8Array(44 + dataLen);
+  wav.set(new Uint8Array(header), 0);
+  wav.set(new Uint8Array(pcm.buffer), 44);
+
+  // Convert to base64 in chunks to avoid stack overflow
+  let binary = '';
+  for (let i = 0; i < wav.byteLength; i++) {
+    binary += String.fromCharCode(wav[i]);
+  }
+  return btoa(binary);
+}
+
+function writeStr(view, offset, str) {
+  for (let i = 0; i < str.length; i++) {
+    view.setUint8(offset + i, str.charCodeAt(i));
+  }
+}
+
+// Encode collected Float32Array chunks as a WAV Blob for local playback.
+// Returns null if no audio data was collected.
+function encodeWAVBlob(chunks, sampleRate) {
+  if (!chunks || chunks.length === 0) return null;
+
+  let totalLen = 0;
+  for (const c of chunks) totalLen += c.length;
+  const merged = new Float32Array(totalLen);
+  let offset = 0;
+  for (const c of chunks) {
+    merged.set(c, offset);
+    offset += c.length;
+  }
+
+  const pcm = float32ToInt16PCM(merged);
+  const dataLen = pcm.byteLength;
+
+  const header = new ArrayBuffer(44);
+  const view = new DataView(header);
+  writeStr(view, 0, 'RIFF');
+  view.setUint32(4, 36 + dataLen, true);
+  writeStr(view, 8, 'WAVE');
+  writeStr(view, 12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(view, 36, 'data');
+  view.setUint32(40, dataLen, true);
+
+  const wav = new Uint8Array(44 + dataLen);
+  wav.set(new Uint8Array(header), 0);
+  wav.set(new Uint8Array(pcm.buffer), 44);
+
+  return new Blob([wav], { type: 'audio/wav' });
+}
+
+function connectFunASR() {
+  asrTaskId = crypto.randomUUID();
+  asrTaskStarted = false;
+
+  asrWs = new WebSocket(PARAFORMER_WS_URL);
+
+  asrWs.onopen = () => {
+    const runTaskMsg = {
+      header: {
+        action: 'run-task',
+        task_id: asrTaskId,
+        streaming: 'duplex',
+      },
+      payload: {
+        task_group: 'audio',
+        task: 'asr',
+        function: 'recognition',
+        model: PARAFORMER_MODEL,
+        parameters: {
+          sample_rate: TARGET_SAMPLE_RATE,
+          format: 'pcm',
+          enable_intermediate_result: true,
+          enable_punctuation_prediction: true,
+          enable_inverse_text_normalization: true,
+        },
+        input: {},
+      },
+    };
+    asrWs.send(JSON.stringify(runTaskMsg));
+  };
+
+  asrWs.onmessage = (event) => {
+    try {
+      const message = JSON.parse(event.data);
+      const action = message?.header?.action ?? message?.header?.event;
+
+      switch (action) {
+        case 'task-started':
+          asrTaskStarted = true;
+          break;
+
+        case 'result-generated': {
+          const sentence = message?.payload?.output?.sentence;
+          if (!sentence?.text) break;
+
+          if (sentence.status === 1) {
+            // Final result — ASR detected sentence boundary, finalize immediately
+            asrInterim.textContent = '';
+            lastInterimText = '';
+            input.value = sentence.text.trim();
+            finalizeASRAndSend();
+          } else {
+            // Interim result — save for fallback
+            asrInterim.textContent = sentence.text;
+            lastInterimText = sentence.text.trim();
+          }
+          break;
+        }
+
+        case 'task-finished':
+          // ASR finished (triggered by our finish-task) — finalize
+          if (lastInterimText && isListening) {
+            input.value = lastInterimText;
+            lastInterimText = '';
+          }
+          finalizeASRAndSend();
+          break;
+
+        case 'task-failed':
+          const errMsg = message?.header?.error_message ?? 'Fun-ASR task failed';
+          console.error('[Fun-ASR] Task failed:', errMsg);
+          asrStatus.textContent = `ASR：错误 — ${errMsg}`;
+          stopASR();
+          break;
+      }
+    } catch {
+      // Ignore parse errors on keepalive messages
+    }
+  };
+
+  asrWs.onerror = () => {
+    console.error('[Fun-ASR] WebSocket error');
+    asrStatus.textContent = 'ASR：连接错误';
+    stopASR();
+  };
+
+  asrWs.onclose = (event) => {
+    asrWs = null;
+    if (event.code !== 1000 && event.code !== 1005) {
+      console.error('[Fun-ASR] WebSocket closed:', event.code, event.reason);
+    }
+  };
+}
+
+function sendAudioToASR(audioData) {
+  if (asrWs?.readyState === WebSocket.OPEN && asrTaskStarted) {
+    asrWs.send(audioData);
+  }
+}
+
+function finishFunASR() {
+  if (asrWs?.readyState === WebSocket.OPEN && asrTaskStarted) {
+    const finishMsg = {
+      header: {
+        action: 'finish-task',
+        task_id: asrTaskId,
+        streaming: 'duplex',
+      },
+      payload: {
+        task_group: 'audio',
+        task: 'asr',
+        function: 'recognition',
+        model: PARAFORMER_MODEL,
+        input: {},
+      },
+    };
+    asrWs.send(JSON.stringify(finishMsg));
+  }
+}
+
+function cleanupAudio() {
+  // Clear ASR safety timer
+  if (asrSafetyTimer) { clearTimeout(asrSafetyTimer); asrSafetyTimer = null; }
+
+  // Clear VAD timer
+  if (vadSilenceTimer) {
+    clearTimeout(vadSilenceTimer);
+    vadSilenceTimer = null;
+  }
+  // Clear pending finalize timer
+  if (vadPendingTimer) {
+    clearTimeout(vadPendingTimer);
+    vadPendingTimer = null;
+  }
+  pendingText = '';
+  audioChunks = [];
+  vadSpeechFrameCount = 0;
+  lastInterimText = '';
+  asrEnding = false;
+
+  if (processorNode) {
+    processorNode.disconnect();
+    processorNode = null;
+  }
+  if (sourceNode) {
+    sourceNode.disconnect();
+    sourceNode = null;
+  }
+  if (audioContext) {
+    audioContext.close();
+    audioContext = null;
+  }
+  if (mediaStream) {
+    mediaStream.getTracks().forEach(t => t.stop());
+    mediaStream = null;
+  }
+  if (asrWs) {
+    asrWs.close();
+    asrWs = null;
+  }
+  asrTaskStarted = false;
+  isListening = false;
+
+  micBtn.classList.remove('recording');
+  micBtn.textContent = '🎤';
+  asrStatus.textContent = 'ASR：空闲';
+  asrStatus.className = 'asr-status';
+  asrInterim.textContent = '';
+}
+
+// Called by VAD at Stage 1 (1.5s silence). Does NOT finalize ASR yet.
+// Instead saves interim text and starts Stage 2 grace period (2.0s).
+// If user resumes speaking during grace period, pending state is canceled.
+// If silence continues through Stage 2, confirmFinalize() fires.
+function autoStopASR() {
+  if (!isListening || asrEnding || vadPendingTimer) return;
+
+  // Save current interim text for potential use
+  pendingText = lastInterimText || input.value.trim();
+
+  // Do NOT send finish-task yet — keep ASR listening
+  asrStatus.textContent = 'ASR：聆听中... (停顿检测)';
+
+  // Start Stage 2 confirmation timer
+  vadPendingTimer = setTimeout(() => {
+    vadPendingTimer = null;
+    if (isListening) {
+      console.log('[VAD] Stage 2 silence confirmed, finalizing ASR');
+      confirmFinalize();
+    }
+  }, VAD_PENDING_GRACE_MS);
+}
+
+// Called when Stage 2 silence confirms (3.5s total silence).
+// Actually finalizes ASR by sending finish-task.
+function confirmFinalize() {
+  if (!isListening || asrEnding) return;
+  asrEnding = true;
+  asrStatus.textContent = 'ASR：正在结束...';
+  finishFunASR();
+
+  // Safety: force finalize after 3s if ASR doesn't respond
+  asrSafetyTimer = setTimeout(() => {
+    asrSafetyTimer = null;
+    if (isListening && lastInterimText) {
+      input.value = lastInterimText;
+      lastInterimText = '';
+    }
+    if (isListening) finalizeASRAndSend();
+  }, 3000);
+}
+
+// Called when ASR finalizes (result-generated status=1 or task-finished)
+function finalizeASRAndSend() {
+  // Clear safety timeout — we're finalizing normally
+  if (asrSafetyTimer) { clearTimeout(asrSafetyTimer); asrSafetyTimer = null; }
+
+  const text = input.value.trim();
+  if (!text) {
+    cleanupAudio();
+    return;
+  }
+
+  cleanupAudio();
+  if (text) {
+    send(true);
+    input.value = '';
+  }
+}
+
+async function startASR() {
+  try {
+    // Reset VAD state for new listening session
+    if (vadPendingTimer) { clearTimeout(vadPendingTimer); vadPendingTimer = null; }
+    pendingText = '';
+    vadSpeechFrameCount = 0;
+    vadLastSpeechTime = 0;
+    lastInterimText = '';
+    if (vadSilenceTimer) { clearTimeout(vadSilenceTimer); vadSilenceTimer = null; }
+
+    mediaStream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        channelCount: 1,
+        sampleRate: { ideal: TARGET_SAMPLE_RATE },
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+      },
+    });
+
+    audioContext = new AudioContext({ sampleRate: TARGET_SAMPLE_RATE });
+    sourceNode = audioContext.createMediaStreamSource(mediaStream);
+    processorNode = audioContext.createScriptProcessor(2048, 1, 1);
+
+    processorNode.onaudioprocess = (event) => {
+      if (!isListening) return;
+      const input = event.inputBuffer.getChannelData(0);
+      let samples = new Float32Array(input);
+
+      // ── VAD: compute RMS energy ──
+      let sumSquares = 0;
+      for (let i = 0; i < samples.length; i++) {
+        sumSquares += samples[i] * samples[i];
+      }
+      const rms = Math.sqrt(sumSquares / samples.length);
+      const now = Date.now();
+
+      if (rms >= VAD_SILENCE_THRESHOLD) {
+        vadSpeechFrameCount++;
+        vadLastSpeechTime = now;
+        // Clear any pending silence timer
+        if (vadSilenceTimer) {
+          clearTimeout(vadSilenceTimer);
+          vadSilenceTimer = null;
+        }
+
+        // Stage 2 cancellation: user resumed speaking during pending grace period
+        if (vadPendingTimer) {
+          console.log('[VAD] Speech detected during pending grace, canceling finalize');
+          clearTimeout(vadPendingTimer);
+          vadPendingTimer = null;
+          pendingText = '';
+          asrStatus.textContent = 'ASR：聆听中 (Fun-ASR)...';
+        }
+
+      } else if (vadSpeechFrameCount >= VAD_MIN_SPEECH_FRAMES && !vadSilenceTimer && !vadPendingTimer) {
+        // Start silence timer — fire after VAD_SILENCE_DURATION_MS (Stage 1)
+        vadSilenceTimer = setTimeout(() => {
+          if (isListening) {
+            console.log('[VAD] Stage 1 silence detected, entering pending state');
+            asrStatus.textContent = 'ASR：检测到停顿...';
+            autoStopASR();
+          }
+        }, VAD_SILENCE_DURATION_MS);
+      }
+
+      // Collect audio chunks for pronunciation evaluation
+      audioChunks.push(new Float32Array(input));
+
+      // Resample if AudioContext runs at a different rate
+      const actualRate = audioContext.sampleRate;
+      if (actualRate !== TARGET_SAMPLE_RATE) {
+        const ratio = actualRate / TARGET_SAMPLE_RATE;
+        const newLength = Math.round(samples.length / ratio);
+        const resampled = new Float32Array(newLength);
+        for (let i = 0; i < newLength; i++) {
+          const srcIndex = i * ratio;
+          const srcFloor = Math.floor(srcIndex);
+          const srcCeil = Math.min(srcFloor + 1, samples.length - 1);
+          const fraction = srcIndex - srcFloor;
+          resampled[i] = samples[srcFloor] * (1 - fraction) + samples[srcCeil] * fraction;
+        }
+        samples = resampled;
+      }
+
+      const int16 = float32ToInt16PCM(samples);
+      const arrayBuffer = new ArrayBuffer(int16.byteLength);
+      new Int16Array(arrayBuffer).set(int16);
+      sendAudioToASR(arrayBuffer);
+    };
+
+    sourceNode.connect(processorNode);
+    processorNode.connect(audioContext.destination);
+
+    connectFunASR();
+
+    isListening = true;
+    micBtn.classList.add('recording');
+    micBtn.textContent = '⏹';
+    asrStatus.textContent = 'ASR：聆听中 (Fun-ASR)...';
+    asrStatus.className = 'asr-status listening';
+    asrInterim.textContent = '';
+
+  } catch (err) {
+    console.error('[Fun-ASR] Start error:', err);
+    if (err.name === 'NotAllowedError') {
+      asrStatus.textContent = 'ASR：麦克风权限被拒绝';
+      micBtn.disabled = true;
+    } else {
+      asrStatus.textContent = `ASR：错误 — ${err.message}`;
+    }
+  }
+}
+
+function stopASR(force = false) {
+  if (force) {
+    if (vadSilenceTimer) { clearTimeout(vadSilenceTimer); vadSilenceTimer = null; }
+    if (vadPendingTimer) { clearTimeout(vadPendingTimer); vadPendingTimer = null; }
+    pendingText = '';
+    if (asrSafetyTimer) { clearTimeout(asrSafetyTimer); asrSafetyTimer = null; }
+    asrEnding = true;
+    finishFunASR();
+    asrStatus.textContent = 'ASR：正在结束...';
+    setTimeout(() => {
+      if (isListening && lastInterimText) {
+        input.value = lastInterimText;
+        lastInterimText = '';
+      }
+      if (isListening) finalizeASRAndSend();
+    }, 3000);
+    return;
+  }
+  autoStopASR();
+}
+
+function toggleASR() {
+  if (isListening) {
+    stopASR(true);
+  } else {
+    startASR();
+  }
+}
+
+// ─── Node metadata ───
+const NODE_META = {
+  'text-evaluator':         { icon: '📝', color: '#3b82f6', label: '文本评估器' },
+  'pronunciation-evaluator':{ icon: '🎤', color: '#8b5cf6', label: '发音评估器' },
+  'teaching-engine':        { icon: '🎓', color: '#f59e0b', label: '教学引擎' },
+  'prompt-assembly':        { icon: '🔧', color: '#10b981', label: 'Prompt 组装' },
+  'conversation-tutor':     { icon: '💬', color: '#ec4899', label: '对话导师' },
+  'safety-guard':           { icon: '🛡️', color: '#ef4444', label: '安全守卫' },
+};
+
+// ─── Audio Playback ───
+let currentAudio = null;
+
+function stopTTS() {
+  if (currentAudio) {
+    currentAudio.pause();
+    currentAudio.src = '';
+    currentAudio = null;
+  }
+  ttsStatus.textContent = 'TTS：已停止';
+  ttsStatus.className = 'tts-status';
+}
+
+async function playTTS(text) {
+  stopTTS();
+  ttsStatus.textContent = 'TTS：合成中...';
+  ttsStatus.className = 'tts-status loading';
+
+  try {
+    const res = await fetch('/test/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text }),
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error || `HTTP ${res.status}`);
+    }
+
+    const ttsMs = res.headers.get('X-TTS-Duration-Ms');
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+
+    const audio = new Audio(url);
+    currentAudio = audio;
+
+    audio.onplay = () => {
+      const dur = audio.duration.toFixed(1);
+      ttsStatus.textContent = `TTS：播放中 (${dur}s, 合成 ${ttsMs}ms)`;
+      ttsStatus.className = 'tts-status playing';
+    };
+    audio.onended = () => {
+      if (currentAudio === audio) {
+        ttsStatus.textContent = 'TTS：完成';
+        ttsStatus.className = 'tts-status';
+        currentAudio = null;
+      }
+      URL.revokeObjectURL(url);
+    };
+    audio.onerror = () => {
+      ttsStatus.textContent = 'TTS：播放错误';
+      ttsStatus.className = 'tts-status error';
+      URL.revokeObjectURL(url);
+    };
+
+    await audio.play();
+
+  } catch (err) {
+    ttsStatus.textContent = `TTS：错误 — ${err.message}`;
+    ttsStatus.className = 'tts-status error';
+  }
+}
+
+// Fun-ASR via server relay — no API key needed in browser
+
+// ─── Scenario Selector ───
+const scenarioPills = document.getElementById('scenarioPills');
+const scenarioInfo = document.getElementById('scenarioInfo');
+let currentScenario = null;
+let scenarios = [];
+let currentCefr = 'B1'; // global CEFR level
+
+// Scenario icons
+const SCENARIO_ICONS = {
+  'ielts-part2': '🎓',
+  'toefl-independent': '📝',
+  'daily-english': '💬',
+  'travel': '✈️',
+  'business': '💼',
+  'interview': '👔',
+};
+
+const CEFR_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+
+function renderCefrPills() {
+  const container = document.getElementById('cefrPills');
+  container.innerHTML = '';
+  for (const level of CEFR_LEVELS) {
+    const pill = document.createElement('div');
+    pill.className = 'cefr-pill' + (currentCefr === level ? ' active' : '');
+    pill.textContent = level;
+    pill.onclick = () => selectCefr(level);
+    container.appendChild(pill);
+  }
+}
+
+async function selectCefr(level) {
+  currentCefr = level;
+  renderCefrPills();
+  // Re-create session with new CEFR level, keeping current scenario
+  if (currentScenario) {
+    await createSession(currentScenario.code, level);
+  }
+}
+
+async function loadScenarios() {
+  try {
+    const res = await fetch('/scenarios');
+    const data = await res.json();
+    scenarios = data.scenarios || [];
+    renderScenarioPills();
+    renderCefrPills();
+
+    // Auto-select daily-english as default
+    const defaultScenario = scenarios.find(s => s.code === 'daily-english');
+    if (defaultScenario) {
+      await selectScenario(defaultScenario.code);
+    }
+  } catch (err) {
+    scenarioPills.innerHTML = '<span style="font-size:11px;color:#ef4444;">Failed to load scenarios</span>';
+  }
+}
+
+function renderScenarioPills() {
+  scenarioPills.innerHTML = '';
+  for (const s of scenarios) {
+    const pill = document.createElement('div');
+    pill.className = 'scenario-pill' + (currentScenario?.code === s.code ? ' active' : '');
+    pill.dataset.code = s.code;
+    pill.innerHTML = `${SCENARIO_ICONS[s.code] || '📌'} ${escapeHtml(s.name)}<span class="pill-cefr">${escapeHtml(s.cefrLevel)}</span>`;
+    pill.onclick = () => selectScenario(s.code);
+    scenarioPills.appendChild(pill);
+  }
+}
+
+async function selectScenario(code) {
+  currentScenario = scenarios.find(s => s.code === code) || null;
+  document.querySelectorAll('.scenario-pill').forEach(p => {
+    p.classList.toggle('active', p.dataset.code === code);
+  });
+
+  if (!currentScenario) return;
+
+  // Show scenario info
+  scenarioInfo.className = 'scenario-info open';
+  scenarioInfo.innerHTML = `
+    <div class="si-main">
+      <div class="si-name">${SCENARIO_ICONS[code] || '📌'} ${escapeHtml(currentScenario.name)}</div>
+      <div class="si-role">${escapeHtml(currentScenario.description)}</div>
+      <div class="si-tags">
+        <span class="si-tag">CEFR ${escapeHtml(currentScenario.cefrLevel)}</span>
+        <span class="si-tag">${currentScenario.vocabularyCount} vocab</span>
+        <span class="si-tag">${currentScenario.grammarCount} grammar</span>
+      </div>
+    </div>
+    <button class="si-close" onclick="document.getElementById('scenarioInfo').className='scenario-info'">✕</button>
+  `;
+
+  await createSession(code, currentCefr);
+}
+
+async function createSession(scenarioCode, cefrLevel) {
+  try {
+    const res = await fetch('/test/session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ scenarioCode, cefr: cefrLevel }),
+    });
+    const data = await res.json();
+
+    if (data.error) throw new Error(data.error);
+
+    const session = data.session;
+
+    // Update scenario info with session details
+    scenarioInfo.className = 'scenario-info open';
+    scenarioInfo.innerHTML = `
+      <div class="si-main">
+        <div class="si-name">${SCENARIO_ICONS[scenarioCode] || '📌'} ${escapeHtml(session.scenario.name)}</div>
+        <div class="si-role">AI: ${escapeHtml(session.aiRole)}</div>
+        <div class="si-tags">
+          <span class="si-tag">CEFR ${escapeHtml(cefrLevel)}</span>
+          ${session.focus.map(f => `<span class="si-tag">${escapeHtml(f)}</span>`).join('')}
+        </div>
+      </div>
+      <div class="si-opening">${escapeHtml(session.openingLine)}</div>
+      <button class="si-close" onclick="document.getElementById('scenarioInfo').className='scenario-info'">✕</button>
+    `;
+
+    // Reset chat and show opening line
+    stopTTS();
+    chat.innerHTML = '';
+    msgStates.clear();
+    msgIdCounter = 0;
+    round = 0;
+    roundBadge.textContent = '第 0 轮';
+
+    addMessage('system', `场景：${session.scenario.name} · CEFR ${cefrLevel}`);
+    addMessage('ai', session.openingLine, 'opening');
+
+    // Auto-play TTS for opening line
+    if (autoTTSCheckbox.checked) {
+      playTTS(session.openingLine);
+    }
+
+  } catch (err) {
+    console.error('[scenario] Error:', err);
+    addMessage('system', `场景切换失败：${err.message}`);
+  }
+}
+
+// Load scenarios on page load
+loadScenarios();
+
+// Check server health
+fetch('/health')
+  .then(r => r.json())
+  .then(d => {
+    status.textContent = `v${d.version} · ${d.sessions} 个会话`;
+    status.className = 'status ok';
+  })
+  .catch(() => {
+    status.textContent = 'offline';
+    status.className = 'status';
+  });
+
+input.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    send();
+  }
+});
+
+async function send(fromASR = false) {
+  const text = input.value.trim();
+  if (!text || sending) return;
+
+  sending = true;
+  sendBtn.disabled = true;
+  input.value = '';
+
+  // Revoke previous recording blob URL to prevent memory leak
+  if (currentBlobUrl) {
+    URL.revokeObjectURL(currentBlobUrl);
+    currentBlobUrl = null;
+  }
+
+  // Add user message
+  addMessage('user', text, null, null, null, fromASR, null, blobUrl);
+
+  // Show typing indicator
+  const typing = document.createElement('div');
+  typing.className = 'typing';
+  typing.id = 'typing';
+  chat.appendChild(typing);
+  chat.scrollTop = chat.scrollHeight;
+
+  try {
+    // Encode captured audio as base64 WAV for pronunciation evaluation
+    const audioBase64 = encodeWAV(audioChunks, audioContext?.sampleRate || TARGET_SAMPLE_RATE);
+    // Generate blob URL for local playback before clearing chunks
+    const wavBlob = encodeWAVBlob(audioChunks, audioContext?.sampleRate || TARGET_SAMPLE_RATE);
+    const blobUrl = wavBlob ? URL.createObjectURL(wavBlob) : null;
+    if (blobUrl) currentBlobUrl = blobUrl;
+    audioChunks = [];
+
+    const startTime = Date.now();
+    const res = await fetch('/test/text', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, audioBase64, audioSampleRate: audioContext?.sampleRate || TARGET_SAMPLE_RATE }),
+    });
+
+    const data = await res.json();
+    round = data.round || round + 1;
+    roundBadge.textContent = `第 ${round} 轮`;
+
+    // Remove typing indicator
+    document.getElementById('typing')?.remove();
+
+    // Add AI response
+    const meta = `${data.duration_ms}ms` + (data.error ? ` · ⚠ ${data.error}` : '');
+    addMessage('ai', data.response, meta, data.corrections, data.trace, false, data.enrichedTranscript);
+
+    // Auto-play TTS
+    if (autoTTSCheckbox.checked && data.response) {
+      playTTS(data.response);
+    }
+
+  } catch (err) {
+    document.getElementById('typing')?.remove();
+    addMessage('system', `Error: ${err.message}`);
+  }
+
+  sending = false;
+  sendBtn.disabled = false;
+  input.focus();
+}
+
+function addMessage(role, text, meta, corrections, trace, fromASR = false, enrichedTranscript = null, blobUrl = null) {
+  const div = document.createElement('div');
+  div.className = `msg ${role}` + (fromASR && role === 'user' ? ' from-asr' : '');
+
+  if (role === 'ai') {
+    buildAIMessage(div, text, meta, corrections, trace, enrichedTranscript);
+  } else if (role === 'user') {
+    buildUserMessage(div, text, meta, blobUrl);
+  } else {
+    div.textContent = text;
+  }
+
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+// ─── AI Message Builder ───
+function buildAIMessage(container, text, meta, corrections, trace, enrichedTranscript) {
+  const msgId = `msg-${++msgIdCounter}`;
+  container.dataset.msgId = msgId;
+
+  msgStates.set(msgId, {
+    text,
+    showOriginal: false,
+    showTranslation: false,
+    translationData: null,
+  });
+
+  // Row 1: Waveform bar
+  const wavebar = document.createElement('div');
+  wavebar.className = 'msg-wavebar';
+  wavebar.title = '点击重播语音';
+  wavebar.onclick = () => msgReplay(msgId);
+  for (let i = 0; i < 7; i++) {
+    const bar = document.createElement('div');
+    bar.className = 'wf-bar';
+    wavebar.appendChild(bar);
+  }
+  container.appendChild(wavebar);
+
+  // Row 2: Original text (hidden by default)
+  const origDiv = document.createElement('div');
+  origDiv.className = 'msg-original';
+  origDiv.id = `orig-${msgId}`;
+  origDiv.textContent = text;
+  container.appendChild(origDiv);
+
+  // Row 3: Translation (hidden by default)
+  const transDiv = document.createElement('div');
+  transDiv.className = 'msg-translation';
+  transDiv.id = `trans-${msgId}`;
+  container.appendChild(transDiv);
+
+  // Corrections
+  if (corrections?.length > 0) {
+    const corrDiv = document.createElement('div');
+    corrDiv.className = 'corrections';
+    corrDiv.innerHTML = '<strong>纠正：</strong>';
+    for (const c of corrections) {
+      const item = document.createElement('div');
+      item.className = 'error-item';
+      item.textContent = `"${c.original}" → "${c.correction}" (${c.type})`;
+      corrDiv.appendChild(item);
+    }
+    container.appendChild(corrDiv);
+  }
+
+  // Meta
+  if (meta) {
+    const metaDiv = document.createElement('div');
+    metaDiv.className = 'meta';
+    metaDiv.textContent = meta;
+    container.appendChild(metaDiv);
+  }
+
+  // Trace panel
+  if (trace?.length > 0) {
+    const traceContainer = createTracePanel(trace, enrichedTranscript);
+    container.appendChild(traceContainer);
+  }
+
+  // Bottom toolbar
+  const toolbar = document.createElement('div');
+  toolbar.className = 'msg-toolbar';
+  toolbar.innerHTML =
+    `<button onclick="msgReplay('${msgId}')">🔊 重读</button>` +
+    `<button id="btn-orig-${msgId}" onclick="msgToggleOriginal('${msgId}')">📝 原文</button>` +
+    `<button id="btn-trans-${msgId}" onclick="msgToggleTranslation('${msgId}')">🌐 翻译</button>`;
+  container.appendChild(toolbar);
+}
+
+function msgReplay(msgId) {
+  const state = msgStates.get(msgId);
+  if (state?.text) {
+    playTTS(state.text);
+  }
+}
+
+function msgToggleOriginal(msgId) {
+  const state = msgStates.get(msgId);
+  if (!state) return;
+
+  state.showOriginal = !state.showOriginal;
+  const origDiv = document.getElementById(`orig-${msgId}`);
+  const btn = document.getElementById(`btn-orig-${msgId}`);
+  if (!origDiv || !btn) return;
+
+  if (state.showOriginal) {
+    origDiv.style.display = 'block';
+    btn.classList.add('active');
+  } else {
+    origDiv.style.display = 'none';
+    btn.classList.remove('active');
+  }
+}
+
+async function msgToggleTranslation(msgId) {
+  const state = msgStates.get(msgId);
+  if (!state) return;
+
+  state.showTranslation = !state.showTranslation;
+  const transDiv = document.getElementById(`trans-${msgId}`);
+  const btn = document.getElementById(`btn-trans-${msgId}`);
+  if (!transDiv || !btn) return;
+
+  if (state.showTranslation) {
+    btn.classList.add('active');
+    transDiv.style.display = 'block';
+
+    // Fetch translation on first toggle
+    if (!state.translationData) {
+      transDiv.innerHTML = '<div style="font-size:12px;color:#9ca3af;padding:4px 0;">翻译中...</div>';
+      try {
+        const res = await fetch('/test/translate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: state.text, cefrLevel: currentCefr }),
+        });
+        const data = await res.json();
+
+        if (data.error) throw new Error(data.error);
+
+        state.translationData = data;
+        renderTranslation(transDiv, data);
+      } catch (err) {
+        transDiv.innerHTML = `<div style="font-size:12px;color:#ef4444;">翻译失败：${escapeHtml(err.message)}</div>`;
+        state.showTranslation = false;
+        btn.classList.remove('active');
+      }
+    } else {
+      renderTranslation(transDiv, state.translationData);
+    }
+  } else {
+    btn.classList.remove('active');
+    transDiv.style.display = 'none';
+  }
+}
+
+function renderTranslation(container, data) {
+  const keywordsHtml = data.keywords.map(kw =>
+    `<span class="kw-tag"><span class="kw-word">${escapeHtml(kw.word)}</span> → ${escapeHtml(kw.meaning)}</span>`
+  ).join('');
+
+  container.innerHTML =
+    `<div class="trans-text">${escapeHtml(data.translation)}</div>` +
+    `<div class="trans-keywords">${keywordsHtml}</div>`;
+}
+
+// ─── User Message Builder ───
+function buildUserMessage(container, text, meta, blobUrl) {
+  const msgId = `msg-${++msgIdCounter}`;
+  container.dataset.msgId = msgId;
+
+  msgStates.set(msgId, {
+    text,
+    blobUrl: blobUrl || null,
+    showTranslation: false,
+    translationData: null,
+    correctedText: null,
+    showCorrectionEdit: false,
+    showCorrected: false,
+  });
+
+  // Row 1: Waveform bar (only when audio is available)
+  if (blobUrl) {
+    const wavebar = document.createElement('div');
+    wavebar.className = 'msg-wavebar';
+    wavebar.title = '点击回放录音';
+    wavebar.onclick = () => msgReplayOwn(msgId);
+    for (let i = 0; i < 7; i++) {
+      const bar = document.createElement('div');
+      bar.className = 'wf-bar';
+      wavebar.appendChild(bar);
+    }
+    container.appendChild(wavebar);
+  }
+
+  // Row 2: Original text (always visible, read-only)
+  const origDiv = document.createElement('div');
+  origDiv.className = 'msg-original';
+  origDiv.textContent = text;
+  container.appendChild(origDiv);
+
+  // Row 3: Correction edit row (hidden by default)
+  const editRow = document.createElement('div');
+  editRow.className = 'msg-correction-edit';
+  editRow.id = `correction-edit-${msgId}`;
+  editRow.innerHTML =
+    `<textarea id="correction-textarea-${msgId}">${escapeHtml(text)}</textarea>` +
+    `<div class="correction-actions">` +
+    `<button onclick="msgConfirmCorrection('${msgId}')">✓ 确认</button>` +
+    `<button onclick="msgCancelCorrection('${msgId}')">✕ 取消</button>` +
+    `</div>`;
+  container.appendChild(editRow);
+
+  // Row 4: Corrected text display (hidden by default)
+  const correctedDiv = document.createElement('div');
+  correctedDiv.className = 'msg-corrected-text';
+  correctedDiv.id = `corrected-${msgId}`;
+  correctedDiv.style.display = 'none';
+  container.appendChild(correctedDiv);
+
+  // Row 5: Translation (hidden by default)
+  const transDiv = document.createElement('div');
+  transDiv.className = 'msg-translation';
+  transDiv.id = `trans-${msgId}`;
+  container.appendChild(transDiv);
+
+  // Meta
+  if (meta) {
+    const metaDiv = document.createElement('div');
+    metaDiv.className = 'meta';
+    metaDiv.textContent = meta;
+    container.appendChild(metaDiv);
+  }
+
+  // Bottom toolbar
+  const toolbar = document.createElement('div');
+  toolbar.className = 'msg-toolbar';
+  let toolbarHtml = '';
+  if (blobUrl) {
+    toolbarHtml += `<button onclick="msgReplayOwn('${msgId}')">🔊 回放</button>`;
+  }
+  toolbarHtml +=
+    `<button id="btn-tts-${msgId}" onclick="msgUserTTS('${msgId}')">🔊 TTS</button>` +
+    `<button id="btn-correct-${msgId}" onclick="msgToggleCorrection('${msgId}')">✏️ 修正</button>` +
+    `<button id="btn-trans-${msgId}" onclick="msgToggleTranslation('${msgId}')">🌐 翻译</button>`;
+  toolbar.innerHTML = toolbarHtml;
+  container.appendChild(toolbar);
+}
+
+// ─── User Message Interactions ───
+
+function msgReplayOwn(msgId) {
+  const state = msgStates.get(msgId);
+  if (state?.blobUrl) {
+    const audio = new Audio(state.blobUrl);
+    audio.play().catch(err => {
+      console.error('[replay] Audio playback failed:', err);
+    });
+  }
+}
+
+function msgUserTTS(msgId) {
+  const state = msgStates.get(msgId);
+  if (!state) return;
+  const textToPlay = state.correctedText || state.text;
+  if (textToPlay) {
+    playTTS(textToPlay);
+  }
+}
+
+function msgToggleCorrection(msgId) {
+  const state = msgStates.get(msgId);
+  if (!state) return;
+
+  state.showCorrectionEdit = !state.showCorrectionEdit;
+  const editRow = document.getElementById(`correction-edit-${msgId}`);
+  const btn = document.getElementById(`btn-correct-${msgId}`);
+  if (!editRow || !btn) return;
+
+  if (state.showCorrectionEdit) {
+    editRow.classList.add('open');
+    btn.classList.add('active');
+    const textarea = document.getElementById(`correction-textarea-${msgId}`);
+    if (textarea && !textarea.value) {
+      textarea.value = state.correctedText || state.text;
+    }
+  } else {
+    editRow.classList.remove('open');
+    btn.classList.remove('active');
+  }
+}
+
+function msgConfirmCorrection(msgId) {
+  const state = msgStates.get(msgId);
+  if (!state) return;
+
+  const textarea = document.getElementById(`correction-textarea-${msgId}`);
+  if (!textarea) return;
+
+  const corrected = textarea.value.trim();
+  const editRow = document.getElementById(`correction-edit-${msgId}`);
+  const correctedDiv = document.getElementById(`corrected-${msgId}`);
+  const btn = document.getElementById(`btn-correct-${msgId}`);
+
+  // Hide edit row
+  state.showCorrectionEdit = false;
+  if (editRow) editRow.classList.remove('open');
+  if (btn) btn.classList.remove('active');
+
+  // Only show corrected text if different from original AND non-empty
+  if (corrected && corrected !== state.text) {
+    state.correctedText = corrected;
+    state.showCorrected = true;
+    if (correctedDiv) {
+      correctedDiv.textContent = corrected;
+      correctedDiv.style.display = 'block';
+    }
+  } else {
+    state.correctedText = null;
+    state.showCorrected = false;
+    if (correctedDiv) {
+      correctedDiv.style.display = 'none';
+    }
+  }
+}
+
+function msgCancelCorrection(msgId) {
+  const state = msgStates.get(msgId);
+  if (!state) return;
+
+  state.showCorrectionEdit = false;
+  const editRow = document.getElementById(`correction-edit-${msgId}`);
+  const btn = document.getElementById(`btn-correct-${msgId}`);
+  if (editRow) editRow.classList.remove('open');
+  if (btn) btn.classList.remove('active');
+}
+
+// ─── Trace Panel Builder ───
+function createTracePanel(trace, enrichedTranscript = null) {
+  const container = document.createElement('div');
+
+  // Toggle button
+  const toggle = document.createElement('button');
+  toggle.className = 'trace-toggle';
+  toggle.innerHTML = '<span class="arrow">&#9654;</span> Pipeline 追踪';
+  toggle.onclick = () => {
+    toggle.classList.toggle('open');
+    panel.classList.toggle('open');
+  };
+  container.appendChild(toggle);
+
+  // Panel (collapsed by default)
+  const panel = document.createElement('div');
+  panel.className = 'trace-panel';
+
+  // ASR Confidence section
+  panel.appendChild(createASRConfidenceSection(enrichedTranscript));
+
+  // Gantt waterfall chart
+  const ganttSection = document.createElement('div');
+  ganttSection.className = 'gantt-section';
+  ganttSection.innerHTML = '<h4>时间线</h4>';
+  ganttSection.appendChild(createGanttSVG(trace));
+  panel.appendChild(ganttSection);
+
+  // Stacked proportion bar
+  panel.appendChild(createStackedBar(trace));
+
+  // Node cards grid
+  const nodesGrid = document.createElement('div');
+  nodesGrid.className = 'trace-nodes';
+  for (const node of trace) {
+    nodesGrid.appendChild(createNodeCard(node));
+  }
+  panel.appendChild(nodesGrid);
+
+  container.appendChild(panel);
+  return container;
+}
+
+// ─── Gantt SVG ───
+// ─── ASR Confidence Section ───
+function createASRConfidenceSection(enriched) {
+  const section = document.createElement('div');
+  section.className = 'gantt-section';
+  section.innerHTML = '<h4>ASR 置信度</h4>';
+
+  if (!enriched) {
+    const na = document.createElement('div');
+    na.className = 'asr-na';
+    na.textContent = 'N/A (manual text input)';
+    section.appendChild(na);
+    return section;
+  }
+
+  // Overall confidence bar
+  const bar = document.createElement('div');
+  bar.className = 'asr-bar';
+  const pct = (enriched.overallConfidence * 100).toFixed(0);
+  const level = enriched.overallConfidence >= 0.7 ? 'high'
+              : enriched.overallConfidence >= 0.3 ? 'medium' : 'low';
+  bar.innerHTML = `
+    <span class="asr-label">整体</span>
+    <div class="asr-track">
+      <div class="asr-fill ${level}" style="width:${pct}%"></div>
+    </div>
+    <span class="asr-value">${(enriched.overallConfidence).toFixed(2)}</span>
+  `;
+  section.appendChild(bar);
+
+  // Word-level visualization
+  if (enriched.words?.length > 0) {
+    const wordRow = document.createElement('div');
+    wordRow.className = 'asr-words';
+    for (const w of enriched.words) {
+      const span = document.createElement('span');
+      const wLevel = w.confidence >= 0.7 ? 'high'
+                   : w.confidence >= 0.3 ? 'medium' : 'low';
+      span.className = `asr-word ${wLevel}`;
+      span.title = `${w.word}: ${(w.confidence * 100).toFixed(0)}%`;
+      span.textContent = w.word;
+      wordRow.appendChild(span);
+    }
+    section.appendChild(wordRow);
+  }
+
+  // Medium confidence words list
+  if (enriched.mediumConfidenceWords?.length > 0) {
+    const note = document.createElement('div');
+    note.className = 'asr-note medium';
+    note.textContent = `⚠ 中置信度：${enriched.mediumConfidenceWords.map(w => `"${w.word}" (${w.confidence.toFixed(2)})`).join(', ')}`;
+    section.appendChild(note);
+  }
+
+  return section;
+}
+
+function createGanttSVG(trace) {
+  const totalMs = Math.max(...trace.map(n => n.endTime)) - Math.min(...trace.map(n => n.startTime));
+  const ROW_H = 24;
+  const LABEL_W = 140;
+  const CHART_W = 400;
+  const PAD = 8;
+  const svgH = trace.length * ROW_H + PAD * 2;
+  const svgW = LABEL_W + CHART_W + PAD * 2;
+
+  // Dependencies: evaluators → teaching → prompt → conversation → safety
+  const deps = [
+    [0, 2], [1, 2], // text-eval, pron-eval → teaching-engine
+    [2, 3],         // teaching → prompt-assembly
+    [3, 4],         // prompt → conversation
+    [4, 5],         // conversation → safety
+  ];
+
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('width', '100%');
+  svg.setAttribute('viewBox', `0 0 ${svgW} ${svgH}`);
+  svg.style.display = 'block';
+  svg.style.maxWidth = svgW + 'px';
+
+  // Defs for arrow markers
+  const defs = document.createElementNS(ns, 'defs');
+  const marker = document.createElementNS(ns, 'marker');
+  marker.setAttribute('id', 'arrowhead');
+  marker.setAttribute('markerWidth', '6');
+  marker.setAttribute('markerHeight', '4');
+  marker.setAttribute('refX', '6');
+  marker.setAttribute('refY', '2');
+  marker.setAttribute('orient', 'auto');
+  const polygon = document.createElementNS(ns, 'polygon');
+  polygon.setAttribute('points', '0 0, 6 2, 0 4');
+  polygon.setAttribute('fill', '#444');
+  marker.appendChild(polygon);
+  defs.appendChild(marker);
+  svg.appendChild(defs);
+
+  const minTime = Math.min(...trace.map(n => n.startTime));
+
+  // Parallel group box (text-eval + pron-eval)
+  const parBox = document.createElementNS(ns, 'rect');
+  parBox.setAttribute('x', LABEL_W + PAD);
+  parBox.setAttribute('y', PAD);
+  parBox.setAttribute('width', CHART_W);
+  parBox.setAttribute('height', ROW_H * 2);
+  parBox.setAttribute('fill', 'none');
+  parBox.setAttribute('stroke', '#333');
+  parBox.setAttribute('stroke-dasharray', '4,3');
+  parBox.setAttribute('rx', '4');
+  svg.appendChild(parBox);
+
+  const parLabel = document.createElementNS(ns, 'text');
+  parLabel.setAttribute('x', LABEL_W + PAD + 4);
+  parLabel.setAttribute('y', PAD + ROW_H * 2 - 4);
+  parLabel.setAttribute('fill', '#444');
+  parLabel.setAttribute('font-size', '9');
+  parLabel.textContent = 'parallel';
+  svg.appendChild(parLabel);
+
+  // Draw bars
+  trace.forEach((node, i) => {
+    const meta = NODE_META[node.node] || { icon: '?', color: '#666', label: node.node };
+    const y = PAD + i * ROW_H;
+    const x = LABEL_W + PAD + ((node.startTime - minTime) / totalMs) * CHART_W;
+    const w = Math.max(2, (node.durationMs / totalMs) * CHART_W);
+
+    // Label
+    const label = document.createElementNS(ns, 'text');
+    label.setAttribute('x', PAD);
+    label.setAttribute('y', y + ROW_H / 2 + 4);
+    label.setAttribute('fill', '#888');
+    label.setAttribute('font-size', '11');
+    label.textContent = `${meta.icon} ${meta.label}`;
+    svg.appendChild(label);
+
+    // Bar
+    const rect = document.createElementNS(ns, 'rect');
+    rect.setAttribute('x', x);
+    rect.setAttribute('y', y + 4);
+    rect.setAttribute('width', w);
+    rect.setAttribute('height', ROW_H - 8);
+    rect.setAttribute('fill', meta.color);
+    rect.setAttribute('rx', '3');
+    rect.setAttribute('opacity', '0.85');
+    svg.appendChild(rect);
+
+    // Duration label on bar
+    if (node.durationMs > 0) {
+      const durText = document.createElementNS(ns, 'text');
+      durText.setAttribute('x', x + w + 4);
+      durText.setAttribute('y', y + ROW_H / 2 + 3);
+      durText.setAttribute('fill', '#666');
+      durText.setAttribute('font-size', '9');
+      durText.textContent = `${node.durationMs}ms`;
+      svg.appendChild(durText);
+    }
+  });
+
+  // Draw dependency arrows
+  for (const [from, to] of deps) {
+    const fromNode = trace[from];
+    const toNode = trace[to];
+    if (!fromNode || !toNode) continue;
+
+    const x1 = LABEL_W + PAD + ((fromNode.endTime - minTime) / totalMs) * CHART_W;
+    const y1 = PAD + from * ROW_H + ROW_H / 2;
+    const x2 = LABEL_W + PAD + ((toNode.startTime - minTime) / totalMs) * CHART_W;
+    const y2 = PAD + to * ROW_H + ROW_H / 2;
+
+    const line = document.createElementNS(ns, 'line');
+    line.setAttribute('x1', x1);
+    line.setAttribute('y1', y1);
+    line.setAttribute('x2', x2);
+    line.setAttribute('y2', y2);
+    line.setAttribute('stroke', '#444');
+    line.setAttribute('stroke-width', '1');
+    line.setAttribute('marker-end', 'url(#arrowhead)');
+    svg.appendChild(line);
+  }
+
+  return svg;
+}
+
+// ─── Stacked Bar ───
+function createStackedBar(trace) {
+  const totalMs = trace.reduce((sum, n) => sum + n.durationMs, 0) || 1;
+  const bar = document.createElement('div');
+  bar.className = 'stacked-bar';
+
+  for (const node of trace) {
+    const meta = NODE_META[node.node] || { color: '#666', label: node.node };
+    const pct = ((node.durationMs / totalMs) * 100).toFixed(1);
+    const seg = document.createElement('div');
+    seg.className = 'bar-seg';
+    seg.style.width = `${pct}%`;
+    seg.style.background = meta.color;
+    seg.style.minWidth = node.durationMs > 0 ? '2px' : '0';
+
+    const tooltip = document.createElement('div');
+    tooltip.className = 'bar-tooltip';
+    tooltip.textContent = `${meta.label}: ${node.durationMs}ms (${pct}%)`;
+    seg.appendChild(tooltip);
+
+    bar.appendChild(seg);
+  }
+  return bar;
+}
+
+// ─── Node Card ───
+function createNodeCard(node) {
+  const meta = NODE_META[node.node] || { icon: '?', color: '#666', label: node.node };
+  const card = document.createElement('div');
+  card.className = 'node-card';
+  card.style.borderLeftColor = meta.color;
+  card.style.borderLeftWidth = '3px';
+
+  // Status badge
+  let badgeClass = 'ok';
+  let badgeText = 'ok';
+  if (node.node === 'pronunciation-evaluator') {
+    badgeClass = 'skip';
+    badgeText = 'skip';
+  } else if (node.durationMs > 5000) {
+    badgeClass = 'slow';
+    badgeText = 'slow';
+  } else if (node.durationMs < 100 && node.durationMs > 0) {
+    badgeClass = 'fast';
+    badgeText = 'fast';
+  }
+
+  // Header
+  const header = document.createElement('div');
+  header.className = 'node-header';
+  header.innerHTML = `
+    <span class="node-icon">${meta.icon}</span>
+    <span class="node-name">${escapeHtml(meta.label)}</span>
+    <span class="node-badge ${badgeClass}">${badgeText}</span>
+    <span class="node-ms">${node.durationMs}ms</span>
+  `;
+  card.appendChild(header);
+
+  // Detail (input/output)
+  const detail = document.createElement('div');
+  detail.className = 'node-detail';
+  const ioCols = document.createElement('div');
+  ioCols.className = 'io-cols';
+
+  const inputCol = document.createElement('div');
+  inputCol.className = 'io-col';
+  inputCol.innerHTML = '<h5>输入</h5>';
+  const inputPre = document.createElement('pre');
+  inputPre.textContent = formatJSON(node.input);
+  inputCol.appendChild(inputPre);
+
+  const outputCol = document.createElement('div');
+  outputCol.className = 'io-col';
+  outputCol.innerHTML = '<h5>输出</h5>';
+  const outputPre = document.createElement('pre');
+  outputPre.textContent = formatJSON(node.output);
+  outputCol.appendChild(outputPre);
+
+  ioCols.appendChild(inputCol);
+  ioCols.appendChild(outputCol);
+  detail.appendChild(ioCols);
+  card.appendChild(detail);
+
+  header.onclick = (e) => { e.stopPropagation(); card.classList.toggle('expanded'); };
+
+  return card;
+}
+
+// ─── Helpers ───
+function formatJSON(obj) {
+  return JSON.stringify(obj, null, 2);
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+async function reset() {
+  try {
+    stopTTS();
+    stopASR();
+    // Re-create session with current scenario
+    if (currentScenario) {
+      await selectScenario(currentScenario.code);
+    } else {
+      await fetch('/test/reset', { method: 'POST' });
+      chat.innerHTML = '<div class="msg system">会话已重置，开始新的对话。</div>';
+      round = 0;
+      roundBadge.textContent = '第 0 轮';
+    }
+  } catch (err) {
+    console.error('Reset failed:', err);
+  }
+}
+</script>
+</body>
+</html>

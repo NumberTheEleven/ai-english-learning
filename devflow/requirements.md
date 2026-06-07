@@ -1810,4 +1810,501 @@ R-127 (延长 Chain Window 超时)
 ```
 
 ---
+
+## R-131: Session Pool 多用户并发
+
+**Priority:** P0
+**Status:** pending
+**Description:** 将 `server.ts` 中全局单例 `testRunner` 替换为 `Map<sessionId, GraphRunner>` 的 Session Pool，支持多用户同时对话
+**Depends On:** none
+**Acceptance Criteria:**
+- [ ] `SessionPool` 类管理 `Map<string, GraphRunner>`，提供 `create/get/delete/has` 方法
+- [ ] `POST /test/session` 创建 session 后注册到 SessionPool
+- [ ] `POST /test/text` 通过 sessionId 从 SessionPool 获取对应 runner
+- [ ] `/test/reset` 和 `/test/trace-demo` 适配 SessionPool 模式
+- [ ] SessionPool 单例在 server 生命周期内有效
+- [ ] 服务重启时 SessionPool 为空，不持久化 runner 实例
+
+---
+
+## R-132: WebSocket 多 Session 路由
+
+**Priority:** P0
+**Status:** pending
+**Description:** ws-manager 支持按 sessionId 路由消息到对应的 SessionPool runner，每个 WebSocket 连接绑定独立 session
+**Depends On:** R-131
+**Acceptance Criteria:**
+- [ ] WebSocket 连接握手时校验 `sessionId` 参数
+- [ ] `wsManager` 维护 `wsConn → sessionId` 映射，消息路由到 SessionPool 中的 runner
+- [ ] 同一 sessionId 允许多个 ws 连接（断线重连场景）
+- [ ] 连接关闭时从路由表移除，不删除 SessionPool 中的 runner（保留重连能力）
+- [ ] `/test/text` 和 WebSocket 路径通过同一个 SessionPool 协作（不冲突）
+- [ ] 现有 WebSocket 消息协议不变（audio_chunk / barge_in / tts_stream 等）
+
+---
+
+## R-133: Session 持久化
+
+**Priority:** P1
+**Status:** pending
+**Description:** 会话元信息和对话历史写入 DB，服务重启后 session 数据不丢失
+**Depends On:** R-131
+**Acceptance Criteria:**
+- [ ] sessions 表写入 session 创建信息（userId, scenarioId, cefrLevel, phase, status, created_at）
+- [ ] 每轮对话结束写入 conversation_turns 表（sessionId, roundIndex, role, text, corrections JSONB, pronunciation JSONB）
+- [ ] GraphRunner 初始化时从 DB 恢复 conversationHistory 和 roundIndex
+- [ ] 服务重启后，已有的 session 可通过 API 恢复（但不自动 resume runner）
+- [ ] 持久化写入为 fire-and-forget，不阻塞对话主流程
+
+---
+
+## R-134: 用户身份最简方案
+
+**Priority:** P0
+**Status:** pending
+**Description:** 前端传昵称，服务端生成匿名 user ID 并写入 DB，无需注册/密码
+**Depends On:** none
+**Acceptance Criteria:**
+- [ ] `POST /users/anonymous` 接收 `{ nickname: string }` → 创建 user 记录 → 返回 `{ userId: string, nickname: string }`
+- [ ] userId 格式为 `anon_<nanoid(12)>`，确保不可猜测
+- [ ] users 表新增 `anonymous_id` 字段（唯一索引）
+- [ ] 前端将 userId + nickname 存入 localStorage，后续请求携带 userId
+- [ ] 首次登录用户自动调用 `/users/anonymous`，已有 userId 的用户直接复用
+- [ ] 不做密码/邮箱/手机号注册
+
+---
+
+## R-135: Web 客户端脚手架
+
+**Priority:** P0
+**Status:** pending
+**Description:** 在 `mvp/web/` 创建独立前端项目，配置 React + TypeScript + Vite，对接 MVP Server
+**Depends On:** none
+**Acceptance Criteria:**
+- [ ] `mvp/web/` 独立 package.json，依赖 react / react-dom / vite / typescript
+- [ ] Vite 配置 dev server proxy `/api` → `localhost:8787`，`/ws` → `ws://localhost:8787/ws`
+- [ ] 入口 index.html + App.tsx 组装路由
+- [ ] 复用 demo/ 的设计 token（colors, typography, spacing）
+- [ ] `npm run dev` 启动开发服务器，干净页面渲染
+
+---
+
+## R-136: 场景选择页
+
+**Priority:** P0
+**Status:** pending
+**Description:** 从 `/scenarios` API 获取场景列表，渲染场景卡片并支持 CEFR 筛选，点击进入对话页
+**Depends On:** R-134, R-135
+**Acceptance Criteria:**
+- [ ] 页面加载时调用 `GET /scenarios` 获取场景列表
+- [ ] 每个场景显示名称、描述、AI 角色、CEFR 级别标签、阶段数
+- [ ] CEFR 级别筛选（A1-C2 按钮组，默认显示全部）
+- [ ] 用户昵称显示在顶部（从 localStorage 读取）
+- [ ] 未登录用户先显示昵称输入页（调用 `/users/anonymous`）
+- [ ] 点击场景卡片 → `POST /test/session` 创建 session → 跳转对话页
+
+---
+
+## R-137: 语音对话页
+
+**Priority:** P0
+**Status:** pending
+**Description:** WebSocket 音频采集/播放 + 聊天气泡 + 麦克风按钮状态机 + 打断交互，完成完整语音对话
+**Depends On:** R-132, R-134, R-135
+**Acceptance Criteria:**
+- [ ] 页面加载时建立 WebSocket 连接（携带 sessionId）
+- [ ] 连接状态指示器（已连接/连接中/断开，显示重连按钮）
+- [ ] 浏览器麦克风采集 → 重采样 16kHz PCM → WebSocket audio_chunk 发送
+- [ ] 接收 tts_stream 消息 → base64 解码 PCM → AudioContext 调度播放
+- [ ] 聊天气泡展示对话历史（user 右对齐 / AI 左对齐，不同样式）
+- [ ] interim transcript 实时更新在用户气泡中
+- [ ] 麦克风按钮 4 态切换（idle/listening/processing/playing）
+- [ ] 打断按钮（AI 播放时可用，发送 barge_in 消息）
+- [ ] 文本输入 fallback（textarea 发送文本，跳过 ASR）
+- [ ] 麦克风权限拒绝时显示提示 + 自动切换到文本模式
+- [ ] 离开页面时关闭 WebSocket 连接
+
+---
+
+## R-138: 会话结束报告
+
+**Priority:** P1
+**Status:** pending
+**Description:** 会话结束后展示本轮纠错汇总、发音评分和改进建议
+**Depends On:** R-137
+**Acceptance Criteria:**
+- [ ] 会话结束时通过 WebSocket 或 HTTP 获取报告数据
+- [ ] 纠错列表（original → correction + 中文解释），按类型分组
+- [ ] 发音评分展示（Accuracy/Fluency/PronScore，如有数据）
+- [ ] 改进建议列表
+- [ ] "再来一轮" 按钮 → 返回场景选择页
+- [ ] "查看进度" 按钮占位（跳转占位页或 toast 提示"Coming soon"）
+
+---
+
+## R-139: 测试工具入口分离
+
+**Priority:** P2
+**Status:** pending
+**Description:** /test 和 /trace 保留为开发者调试入口，生产用户界面不暴露
+**Depends On:** R-135
+**Acceptance Criteria:**
+- [ ] 生产路径（`/` 场景选择页）不包含 /test 和 /trace 的链接
+- [ ] /test 和 /trace 保持现有功能不变，直接访问 URL 可用
+- [ ] client 端不引用 test.html 或 trace.html
+
+---
+
+## R-140: ASR Chain-Window 合并
+
+**Priority:** P1
+**Status:** pending
+**Description:** 实现 chain-window 合并方案（现有 R-127~R-130），减少中途停顿导致的截断
+**Depends On:** R-132
+**Acceptance Criteria:**
+- [ ] `FINALIZED_PAUSE_MS` 从 800ms 延长到 2000ms
+- [ ] ASRBridge 提交后保留 `finalizedChunks` 和 `audioChunks`，新增语音到达时合并
+- [ ] SessionPipeline 可撤回已提交的 run + 合并后重新提交
+- [ ] 连续多次合并正确（停顿→继续→再继续 场景）
+- [ ] session stop() 时 pending run 正确清理，无泄漏
+
+---
+
+## R-141: AI 响应感知优化
+
+**Priority:** P1
+**Status:** pending
+**Description:** loading 状态文案和 typing indicator，改善用户等待体验
+**Depends On:** R-137
+**Acceptance Criteria:**
+- [ ] 用户说完后（finalized），麦克风按钮进入 processing 状态，显示 "AI is thinking..."
+- [ ] TTS 播放时显示 "AI is speaking..."，播放完毕回到 listening 状态
+- [ ] LLM 响应超过 3s 时显示第二行文案（"Crafting a response..." / "Almost there..."）
+- [ ] 状态文案使用 English 且符合教学场景语境
+
+---
+
+## R-142: 错误降级体验
+
+**Priority:** P1
+**Status:** pending
+**Description:** 网络断开、AI 超时等错误场景的优雅降级处理
+**Depends On:** R-137
+**Acceptance Criteria:**
+- [ ] WebSocket 意外断开时 toast 提示 + 自动重连（3 次，指数退避）
+- [ ] 重连成功后自动恢复当前 session 状态（消息历史不丢失）
+- [ ] 3 次重连失败后显示手动重试按钮
+- [ ] LLM 调用超时（>15s）时显示友好提示 + 自动重试
+- [ ] 麦克风权限被撤销时提示 + 切换文本模式
+- [ ] 所有错误不影响已渲染的消息历史
+
+---
+
+## Summary
+
+| Priority | Count | Items |
+|---|---|---|
+| P0 | 6 | R-131, R-132, R-134, R-135, R-136, R-137 |
+| P1 | 5 | R-133, R-138, R-140, R-141, R-142 |
+| P2 | 1 | R-139 |
+| **Total** | **12** | R-131 ~ R-142 |
+
+## Dependency Graph
+
+```
+Phase 1: Server 产品化
+─────────────────────────
+R-131 (Session Pool) ─→ R-132 (WS 多 Session 路由)
+R-134 (用户身份)     — 独立，可并行
+
+Phase 2: Web 客户端
+─────────────────────────
+R-135 (Web 脚手架) ─┬─→ R-136 (场景选择页) — depends: R-134
+                    ├─→ R-137 (语音对话页) — depends: R-132, R-134
+                    ├─→ R-138 (会话报告)   — depends: R-137
+                    └─→ R-139 (测试分离)   — depends: R-135
+
+Phase 3: 体验打磨
+─────────────────────────
+R-140 (ASR 断句)     — depends: R-132
+R-141 (AI 感知优化)  — depends: R-137
+R-142 (错误降级)     — depends: R-137
+```
+
+---
+
+## R-143: 删除 LiveKit 集成代码
+
+**Priority:** P0
+**Status:** pending
+**Description:** 删除 `mvp/server/src/livekit/` 目录，移除 server.ts 中所有 LiveKit import 和路由，清理 package.json 中 LiveKit 依赖
+**Depends On:** none
+**Acceptance Criteria:**
+- [ ] `mvp/server/src/livekit/` 目录完全删除
+- [ ] `server.ts` 中无 LiveKit 相关 import
+- [ ] `server.ts` 中无 LiveKit 相关路由（/rooms, /tokens 等）
+- [ ] `package.json` 中移除 `@livekit/rtc-node`, `livekit-server-sdk` 依赖
+- [ ] `npm run build` 编译通过
+- [ ] `npm run dev:mvp` 服务正常启动
+
+---
+
+## R-144: 删除 Expo 客户端
+
+**Priority:** P0
+**Status:** pending
+**Description:** 删除 `mvp/client/` 整个目录，清理根 package.json workspaces 引用
+**Depends On:** none
+**Acceptance Criteria:**
+- [ ] `mvp/client/` 目录完全删除
+- [ ] 根 `package.json` workspaces 移除 `mvp/client` 引用
+- [ ] `npm install` 无错误
+
+---
+
+## R-145: 删除 Vite Web 客户端 + LiveKit 二进制
+
+**Priority:** P0
+**Status:** pending
+**Description:** 删除 `mvp/web/` 目录、`mvp/livekit-bin/`、`mvp/livekit-server.z*`、`mvp/docker-compose.yml`
+**Depends On:** none
+**Acceptance Criteria:**
+- [ ] `mvp/web/` 目录完全删除
+- [ ] `mvp/livekit-bin/` 目录完全删除
+- [ ] `mvp/livekit-server.z*` 文件删除
+- [ ] `mvp/docker-compose.yml` 删除
+- [ ] `npm install` 无错误
+- [ ] `npm run build` 编译通过
+
+---
+
+## R-146: 服务端清理 — 未使用代码路径
+
+**Priority:** P1
+**Status:** pending
+**Description:** 审查 server.ts 和 pipeline 代码，移除未使用的适配器、配置项，简化 server.ts 路由
+**Depends On:** R-143
+**Acceptance Criteria:**
+- [ ] server.ts 中无未使用的 import
+- [ ] 未使用的 env 配置项清理
+- [ ] `/test` 和 `/trace` 路由保留
+- [ ] `npm run build` + `npm test` 通过
+
+---
+
+## R-147: 新建 Web 客户端 — 基础框架
+
+**Priority:** P0
+**Status:** pending
+**Description:** 创建 `mvp/server/chat.html`，作为用户向 AI 口语陪练页面，由 Hono 在 GET /chat 提供服务。对标 /test 页面核心功能，去掉所有调试面板
+**Depends On:** R-143
+**Acceptance Criteria:**
+- [ ] `GET /chat` 返回 chat.html 页面
+- [ ] 页面有用户向设计风格（非调试工具外观）
+- [ ] 昵称输入 + localStorage 持久化
+- [ ] 页面加载无 console error
+- [ ] 不包含 /test 或 /trace 的链接
+
+---
+
+## R-148: Web 客户端 — 场景选择 + 会话创建
+
+**Priority:** P0
+**Status:** pending
+**Description:** 场景卡片列表 + CEFR 筛选 + 创建会话
+**Depends On:** R-147
+**Acceptance Criteria:**
+- [ ] GET /scenarios 加载场景列表，渲染为卡片
+- [ ] CEFR 筛选按钮组（A1-C2 + All）
+- [ ] 点击场景卡片 → POST /sessions 创建会话
+- [ ] 创建成功后进入对话页
+
+---
+
+## R-149: Web 客户端 — 语音对话页
+
+**Priority:** P0
+**Status:** pending
+**Description:** WebSocket 语音对话完整循环（ASR → AI → TTS），对标 /test 页面核心功能
+**Depends On:** R-147
+**Acceptance Criteria:**
+- [ ] WebSocket 连接 ws://host/ws?sessionId=N
+- [ ] 连接状态指示器（connecting/connected/disconnected）
+- [ ] 麦克风采集 + 16kHz PCM 重采样 + WebSocket audio_chunk 发送
+- [ ] 服务端 VAD 自动打断（用户开口时停止 TTS）
+- [ ] 实时 interim 字幕显示
+- [ ] AI 回复 tts_audio MP3 播放
+- [ ] 聊天气泡（用户右对齐 / AI 左对齐）
+- [ ] 打断按钮（AI 播放时可点击）
+- [ ] 文字输入兜底（textarea 发送文本）
+- [ ] 麦克风权限拒绝时自动切换到文字模式
+- [ ] 语法纠错展示（original → correction + 类型）
+- [ ] 离开页面时关闭 WebSocket
+
+---
+
+## R-150: Web 客户端 — 会话结束报告
+
+**Priority:** P1
+**Status:** pending
+**Description:** 会话结束后展示纠错汇总和改进建议
+**Depends On:** R-149
+**Acceptance Criteria:**
+- [ ] 点击结束按钮 → 获取报告数据
+- [ ] 纠错列表显示（original → correction + 中文解释）
+- [ ] "再来一轮"按钮 → 返回场景选择页
+
+---
+
+## R-151: 端到端验证
+
+**Priority:** P0
+**Status:** pending
+**Description:** 完整走通语音对话流程，验证所有组件正常工作
+**Depends On:** R-143, R-144, R-145, R-146, R-147, R-148, R-149, R-150
+**Acceptance Criteria:**
+- [ ] 服务端精简后编译 + 测试通过
+- [ ] 打开 /chat 页面 → 输入昵称 → 看到场景卡片
+- [ ] 选择场景 → 进入对话页 → WebSocket 连接成功
+- [ ] 开场白 TTS 播放正常
+- [ ] 用户说话 → ASR 识别 → AI 回复 → TTS 播放 完整循环 ≥ 3 轮
+- [ ] 打断功能正常
+- [ ] 文字输入兜底正常
+- [ ] 结束会话 → 报告页正常
+- [ ] /test 页面仍可正常使用（调试入口不受影响）
+
+---
+
+## Summary
+
+| Priority | Count | Items |
+|---|---|---|
+| P0 | 7 | R-143 ~ R-145, R-147 ~ R-149, R-151 |
+| P1 | 2 | R-146, R-150 |
+| **Total** | **9** | R-143 ~ R-151 |
+
+## Dependency Graph
+
+```
+Phase 1: 服务端精简（并行）
+─────────────────────────
+R-143 (删除 LiveKit) ─┬─→ R-146 (清理未使用代码)
+R-144 (删除 Expo)     ─┤
+R-145 (删除 Vite Web) ─┘
+
+Phase 2: Web 客户端（顺序）
+─────────────────────────
+R-147 (基础框架)
+  ├─→ R-148 (场景选择 + 会话)
+  └─→ R-149 (语音对话页)
+        └─→ R-150 (会话报告)
+
+Phase 3: 验证
+─────────────────────────
+R-151 (端到端验证) ← depends on ALL
+```
+
+---
+
+## R-152: 用户音频留存 (Blob URL)
+
+**Priority:** P0
+**Status:** pending
+**Description:** 录音结束后将音频数据保留为浏览器本地 blob URL（WAV 格式），页面刷新后清除，不上传服务端
+**Depends On:** none
+**Acceptance Criteria:**
+- [ ] 录音结束后生成 blob URL（WAV 格式）
+- [ ] blob URL 存储在消息对象中，页面内可复用
+- [ ] 页面刷新后 blob URL 自动释放
+- [ ] 不向服务端上传音频数据
+
+---
+
+## R-153: 用户消息波形条 + 回放
+
+**Priority:** P0
+**Status:** pending
+**Description:** 用户消息气泡旁展示音频波形动画条（与 AI 消息 `.msg-wavebar` 风格一致），点击可回放用户录音
+**Depends On:** R-152
+**Acceptance Criteria:**
+- [ ] 用户有音频输入时，消息旁显示波形条
+- [ ] 波形条样式与 AI 消息一致（7 根竖线 + `wf-breathe` 动画）
+- [ ] 点击波形条使用 `<audio>` 或 AudioContext 播放 blob URL
+- [ ] 播放时有视觉反馈（动画状态变化）
+- [ ] 纯文本输入（无音频）时不显示波形条
+
+---
+
+## R-154: 用户消息原文展示
+
+**Priority:** P0
+**Status:** pending
+**Description:** ASR 转写原文默认展示在用户消息气泡中，作为只读参考
+**Depends On:** none
+**Acceptance Criteria:**
+- [ ] 转写原文直接可见，无需切换
+- [ ] 原文为只读展示，不可直接编辑
+
+---
+
+## R-155: 用户消息翻译按钮
+
+**Priority:** P1
+**Status:** pending
+**Description:** 用户消息支持翻译按钮，复用现有 `/test/translate` 接口，与 AI 消息翻译能力对齐
+**Depends On:** none
+**Acceptance Criteria:**
+- [ ] 用户消息旁显示翻译按钮（与 AI 消息翻译按钮样式一致）
+- [ ] 点击翻译按钮调用 `/test/translate` 接口
+- [ ] 翻译结果展示方式与 AI 消息翻译一致（含关键词标签）
+
+---
+
+## R-156: 用户消息修正文本行
+
+**Priority:** P1
+**Status:** pending
+**Description:** 原文下方提供独立的修正文本编辑行，用户可输入正确的文本（纠正 ASR 误识别），不影响原文展示
+**Depends On:** R-154
+**Acceptance Criteria:**
+- [ ] 原文下方显示"修正"按钮，点击后展开独立编辑行
+- [ ] 编辑行默认预填原文内容，用户可直接修改
+- [ ] 修正文本独立存储，原文始终保持不变
+- [ ] 修正文本为空时，TTS 等后续操作回退到原文
+
+---
+
+## R-157: 修正文本 TTS 播放
+
+**Priority:** P1
+**Status:** pending
+**Description:** 用修正后的文本调用 TTS 播放正确发音，让用户学习如何正确发音
+**Depends On:** R-156
+**Acceptance Criteria:**
+- [ ] 用户消息显示 TTS 播放按钮
+- [ ] 有修正文本时播放修正文本，无修正文本时播放原文
+- [ ] 调用 `/test/tts` 接口，行为与 AI 消息 TTS 一致
+- [ ] 播放时按钮显示播放状态
+
+---
+
+## Summary
+
+| Priority | Count | Items |
+|---|---|---|
+| P0 | 3 | R-152 ~ R-154 |
+| P1 | 3 | R-155 ~ R-157 |
+| **Total** | **6** | R-152 ~ R-157 |
+
+## Dependency Graph
+
+```
+R-152 (音频留存) ─→ R-153 (波形条 + 回放)
+
+R-154 (原文展示) ─→ R-156 (修正文本行) ─→ R-157 (TTS 播放修正文本)
+
+R-155 (翻译按钮) — 独立
+```
+
+---
 *Tracked by DevFlow. Do not edit manually.*

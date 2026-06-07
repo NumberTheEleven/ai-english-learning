@@ -1,8 +1,195 @@
 # Design Specification
 
-> Generated: 2026-06-06
-> Source: /devflow:blueprint
-> Based on: devflow/requirements.md (R-093 ~ R-108)
+> Generated: 2026-06-07
+> Source: /devflow:blueprint (Project Cleanup + Web MVP Rewrite)
+> Based on: devflow/requirements.md (R-143 ~ R-151)
+> Previous blueprints: R-093~R-108, R-109~R-113, R-118~R-126, R-127~R-130, R-131~R-142 (archived below)
+
+---
+
+# Phase: 项目精简 + Web 客户端重写 (R-143 ~ R-151)
+
+## Business Process Flow
+
+```mermaid
+flowchart TD
+    subgraph 首次访问["用户首次访问"]
+        OPEN[用户打开 Web 页面]
+        OPEN --> NICKNAME[输入昵称]
+        NICKNAME --> START[进入首页]
+    end
+
+    subgraph 会话开始["开始练习"]
+        START --> SCENE[浏览场景卡片]
+        SCENE --> PICK[选择场景 + CEFR 级别]
+        PICK --> CREATE[POST /sessions 创建会话]
+        CREATE --> CHAT[进入对话页]
+    end
+
+    subgraph 语音对话循环["AI 口语陪练主循环"]
+        CHAT --> WS[WebSocket 连接 ws://host/ws?sessionId=N]
+        WS --> OPENING[AI 播放开场白 TTS]
+        OPENING --> LISTEN[麦克风就绪 / VAD 监听]
+
+        LISTEN --> SPEAK[用户说话]
+        SPEAK --> ASR[实时语音识别 interim 字幕]
+        ASR --> FINAL[静默 ≥2s → finalized 提交]
+        FINAL --> THINKING[AI 思考中...]
+        THINKING --> REPLY[AI 文字回复 + 语法纠错]
+        REPLY --> TTS[AI 语音播放]
+        TTS --> LISTEN
+
+        TTS -->|用户开口打断 VAD| LISTEN
+        TTS -->|点击打断按钮| LISTEN
+    end
+
+    subgraph 文字兜底["文字输入兜底"]
+        LISTEN -->|输入文字| TEXT_SEND[发送文本跳过 ASR]
+        TEXT_SEND --> THINKING
+    end
+
+    subgraph 会话结束["结束"]
+        LISTEN --> END[用户点击结束]
+        END --> REPORT[查看纠错汇总]
+        REPORT --> AGAIN{再来一轮?}
+        AGAIN -->|是| SCENE
+        AGAIN -->|否| SCENE
+    end
+```
+
+## Scope & Boundaries
+
+### In Scope
+
+**服务端精简:**
+- 删除 `mvp/server/src/livekit/` 整个目录
+- 删除 `mvp/client/` Expo 项目整个目录
+- 删除 `mvp/web/` Vite 项目整个目录
+- 删除 server.ts 中所有 LiveKit 相关的 import 和路由
+- 删除 package.json 中 LiveKit 相关依赖
+- 删除 `mvp/livekit-bin/`, `mvp/livekit-server.z*` 等 LiveKit 二进制文件
+- 删除 `mvp/docker-compose.yml` (含 LiveKit 服务)
+
+**Web 客户端重写:**
+- 新建 `mvp/server/chat.html` — 用户向 AI 口语陪练页面
+- 对标 `/test` 页面的核心功能，去掉调试面板
+- 场景选择 + CEFR 筛选
+- 语音对话循环（WebSocket audio_chunk + VAD）
+- 实时 interim 字幕
+- 语法纠错展示
+- 文字输入兜底
+- 打断按钮 + 服务端 VAD 自动打断
+- TTS 播放
+- 会话结束报告
+
+**保留不变:**
+- `/test` 和 `/trace` 页面（开发调试用，不暴露给用户）
+- 所有 adapters/ agents/ pipeline/ prompts/ session/ db/ ws/ 模块
+- BDD benchmark 框架
+- 现有 HTTP API（/scenarios, /sessions, /users/anonymous 等）
+- WebSocket 协议（audio_chunk, transcript, tts_audio, text_response, barge_in 等）
+
+### Out of Scope (Non-Goals)
+
+- 不实现 LiveKit/WebRTC 语音通道
+- 不实现 Expo 移动客户端
+- 不实现学习进度页（统计图表、趋势图）
+- 不实现设置页
+- 不实现 CEFR 定级测试
+- 不实现多用户 SessionPool 并发
+- 不实现会话 DB 持久化
+- 不实现话题推荐引擎
+- 不实现教学策略优化
+- 不新增 Agent 节点
+- 不修改 LangGraph pipeline 架构
+- 不做 Docker/CI/CD 部署配置
+
+## Technical Standards
+
+| 维度 | 标准 |
+|------|------|
+| 后端语言 | TypeScript (strict mode) |
+| 后端框架 | Hono (HTTP) + ws (WebSocket) |
+| AI Pipeline | LangGraph StateGraph (保持不变) |
+| 数据库 | PostgreSQL + Drizzle ORM (schema 不变) |
+| 客户端 | 纯 HTML + vanilla JS + CSS（与 /test 页面同模式） |
+| 客户端位置 | `mvp/server/chat.html`，由 Hono GET /chat 提供服务 |
+| 音频 | 16kHz PCM s16le mono (ASR 上行), MP3 base64 (TTS 下行) |
+| 样式 | 独立 CSS，用户向设计，不含调试/技术元素 |
+
+## Design Decisions
+
+| 决策 | 选择 | 理由 | 备选 |
+|------|------|------|------|
+| 客户端技术 | 纯 HTML+JS+CSS，服务端直接 serve | 与 /test 同模式，零构建工具链，无依赖 | React+Vite（需构建，增加复杂度） |
+| 客户端位置 | `mvp/server/chat.html` | 与 test.html 同级，复用 server.ts 的文件服务模式 | 独立 mvp/web/ 目录（已被证明不可用） |
+| 服务端清理策略 | 直接删除文件，不保留兼容层 | 用户确认 LiveKit/Expo/Vite-Web 均不可用，无需过渡 | 渐进式废弃标记 |
+| TTS 协议 | MP3 base64 (tts_audio)，非 PCM 流 (tts_stream) | 服务端 TTSBridge 实际发送的是 MP3，对齐现有实现 | PCM 流式（需改服务端） |
+| VAD 方案 | 服务端 VAD（复用 ASRBridge 音频通道） | 已在 /test 页面验证，不需要客户端额外实现 | 客户端 VAD（/test 页面有两阶段 VAD） |
+| 场景选择 | 复用 GET /scenarios + POST /sessions API | API 已验证可用，无需新增 | 新建专用 API |
+
+## Architecture
+
+### 精简后的项目结构
+
+```
+ai-english-learning/
+├── mvp/
+│   ├── server/               # 唯一运行的服务
+│   │   ├── src/
+│   │   │   ├── adapters/     # ASR/LLM/TTS/Pronunciation 适配器
+│   │   │   ├── agents/       # LangGraph nodes + graph + runner
+│   │   │   ├── pipeline/     # ASRBridge, TTSBridge, SessionPipeline
+│   │   │   ├── prompts/      # LLM system prompt 模板
+│   │   │   ├── session/      # SessionPool, session-init, session-report
+│   │   │   ├── agenda/       # Scenario loader
+│   │   │   ├── db/           # Drizzle schema + seed
+│   │   │   ├── ws/           # WebSocket manager + protocol
+│   │   │   ├── placement/    # CEFR placement test handler
+│   │   │   ├── lib/          # 工具库 (cefr, scoring, etc.)
+│   │   │   ├── utils/        # 工具函数 (code-switch)
+│   │   │   └── server.ts     # Hono 主入口
+│   │   ├── test.html         # 开发者测试控制台 (保留)
+│   │   ├── trace.html        # Trace 可视化页面 (保留)
+│   │   ├── chat.html         # ★ 新建: 用户向 AI 口语陪练页面
+│   │   └── package.json
+│   └── shared/               # 共享类型定义
+├── benchmarks/               # BDD 评测框架
+├── devflow/                  # 需求/方案/任务/测试跟踪
+└── package.json              # 根 workspace
+```
+
+### 删除的内容
+
+```
+mvp/client/                   # ✗ Expo 客户端（协议不对齐，不可用）
+mvp/web/                      # ✗ Vite Web 客户端（LiveKit 不可用，缺失功能）
+mvp/server/src/livekit/       # ✗ LiveKit 集成（从未跑通）
+mvp/livekit-bin/              # ✗ LiveKit 二进制文件
+mvp/livekit-server.z*         # ✗ LiveKit 服务器压缩包
+mvp/docker-compose.yml        # ✗ Docker Compose（含 LiveKit 服务）
+```
+
+## Risks & Mitigations
+
+| Risk | Impact | Mitigation |
+|------|--------|------------|
+| 删除 LiveKit 后 server.ts import 报错 | High — 服务无法启动 | 逐个删除 import，确保编译通过后再删文件 |
+| chat.html 开发期间 /test 页面被破坏 | Medium — 失去调试能力 | chat.html 是独立文件，不修改 test.html |
+| WebSocket 协议客户端对齐出错 | Medium — 语音对话不通 | 参考 /test 页面已验证的消息类型，优先用 HTTP API 测试 |
+| 纯 HTML 客户端代码膨胀 | Low — /test 页面已 2000+ 行 | 按功能拆分为独立 JS 文件（如 chat-audio.js, chat-ui.js） |
+
+---
+
+---
+
+# (Archived Blueprints)
+
+> Previous design specifications for completed phases are preserved below for reference.
+
+## R-093 ~ R-108 (TTS Interruption + Topic Recommendation + Demo Cleanup)
+
+### Business Process Flow
 
 ## Business Process Flow
 
@@ -803,4 +990,608 @@ stateDiagram-v2
 | session.stop() 时存在 pending run | Medium — 资源泄漏 | stop() 中检查 isPending，若有则调用 notifyComplete() 清理 |
 
 ---
+
+# MVP 产品化: Server 多用户 + Web 客户端 (R-131 ~ R-142)
+
+> Generated: 2026-06-07
+> Based on: devflow/requirements.md (R-131 ~ R-142)
+
+## Business Process Flow
+
+### Flow 1: 用户首次使用（匿名登录 → 场景选择 → 对话）
+
+```mermaid
+flowchart TD
+    subgraph 首次访问["首次访问"]
+        OPEN[用户打开 Web 页面]
+        OPEN --> CHECK{本地有 userId?}
+        CHECK -->|否| NICKNAME[输入昵称]
+        NICKNAME --> REGISTER[POST /users/anonymous]
+        REGISTER --> SAVE[存储 userId + nickname 到 localStorage]
+        SAVE --> SCENE
+        CHECK -->|是| SCENE[场景选择页]
+    end
+
+    subgraph 场景选择["场景选择"]
+        SCENE --> LOAD[GET /scenarios 加载场景列表]
+        LOAD --> FILTER{选择 CEFR 筛选?}
+        FILTER -->|是| SHOW[显示匹配场景卡片]
+        FILTER -->|否| SHOWALL[显示全部场景卡片]
+        SHOW --> CLICK[用户点击场景卡片]
+        SHOWALL --> CLICK
+    end
+
+    subgraph 创建会话["创建会话"]
+        CLICK --> CREATE[POST /sessions 创建会话]
+        CREATE --> POOL[SessionPool 创建 GraphRunner]
+        POOL --> REDIRECT[跳转语音对话页]
+    end
+
+    subgraph 语音对话["语音对话"]
+        REDIRECT --> WS_CONNECT[WebSocket 连接 /ws?sessionId=N]
+        WS_CONNECT --> READY[连接就绪，AI 播放开场白]
+        READY --> LISTEN[麦克风就绪，等待用户说话]
+        LISTEN --> SPEAK[用户说话]
+        SPEAK --> ASR[ASR 实时识别]
+        ASR --> FINAL[静默 >=2s → 文本确定]
+        FINAL --> LLM[LLM 处理中...]
+        LLM --> TTS[AI 语音回复]
+        TTS --> LISTEN
+    end
+
+    subgraph 打断["打断流程"]
+        TTS -->|播放中| BG_USER[用户开口说话]
+        BG_USER --> INTERRUPT[TTS 中断]
+        INTERRUPT --> LISTEN
+        TTS -->|播放中| BG_BTN[点击打断按钮]
+        BG_BTN --> INTERRUPT
+    end
+
+    subgraph 结束会话["结束会话"]
+        LISTEN --> END_BTN[用户点击结束]
+        END_BTN --> WRAPUP[session wrapup]
+        WRAPUP --> REPORT[会话报告页]
+        REPORT --> AGAIN{再来一轮?}
+        AGAIN -->|是| SCENE
+        AGAIN -->|否| SCENE
+    end
+```
+
+### Flow 2: SessionPool 架构（Server 内部）
+
+```mermaid
+flowchart TD
+    subgraph HTTP["HTTP 路径"]
+        CREATE_SESS[POST /sessions]
+        SEND_TEXT[POST /sessions/:id/text]
+    end
+
+    subgraph WS["WebSocket 路径"]
+        WS_CONN[ws://host/ws?sessionId=N]
+        WS_MSG[audio_chunk / barge_in]
+    end
+
+    subgraph Pool["SessionPool 单例"]
+        MAP[Map<sessionId, SessionHandle>]
+    end
+
+    subgraph Handle["SessionHandle"]
+        RUNNER[GraphRunner]
+        PIPELINE[SessionPipeline / null]
+        META[session metadata]
+    end
+
+    CREATE_SESS --> MAP
+    SEND_TEXT --> MAP
+    WS_CONN --> MAP
+    WS_MSG --> MAP
+
+    MAP --> Handle
+```
+
+### Flow 3: WebSocket 连接与 Session 绑定
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Web as Web Client
+    participant HTTP as Hono Server
+    participant Pool as SessionPool
+    participant WSM as wsManager
+    participant Pipeline as SessionPipeline
+
+    User->>Web: 点击场景卡片
+    Web->>HTTP: POST /sessions { scenarioCode, userId }
+    HTTP->>Pool: create(sessionId, meta)
+    Pool-->>HTTP: SessionHandle (graphRunner only)
+    HTTP-->>Web: { sessionId, scenario, openingLine }
+
+    Web->>WSM: WebSocket /ws?sessionId=N
+    WSM->>Pool: get(sessionId)
+    Pool-->>WSM: SessionHandle
+    WSM->>Pipeline: new SessionPipeline(config, wsManager)
+    WSM->>Pool: attachPipeline(sessionId, pipeline)
+    Pipeline->>Pipeline: start() — init ASR + wire finalized → graphRunner
+    WSM-->>Web: { type: "connected", sessionId }
+
+    loop 对话循环
+        Web->>WSM: audio_chunk
+        WSM->>Pipeline: onAudio(data)
+        Pipeline->>Pipeline: ASR → finalized → graphRunner.run() → TTS
+        Pipeline->>WSM: sendToSession(tts_stream)
+        WSM-->>Web: tts_stream
+    end
+
+    Web->>WSM: close
+    WSM->>Pipeline: destroy()
+    WSM->>Pool: detachPipeline(sessionId)
+```
+
+## Scope & Boundaries
+
+### In Scope
+
+**Server 端:**
+- SessionPool 类：管理 `Map<string, SessionHandle>`，替代全局 `testRunner`
+- SessionHandle：封装 GraphRunner + SessionPipeline（可选）+ session metadata
+- 新增 `POST /users/anonymous` API（匿名用户创建）
+- 新增 `POST /sessions` API（创建 session，替代 `/test/session`）
+- 新增 `POST /sessions/:id/text` API（文本输入，替代 `/test/text`）
+- ws-manager 与 SessionPool 集成：WebSocket 连接时从 Pool 获取/创建 SessionHandle
+- 现有 `/test/*` 端点保留但标记 deprecated
+
+**Web 客户端:**
+- `mvp/web/` React + TypeScript + Vite 项目
+- 3 个核心页面：场景选择、语音对话、会话报告
+- WebSocket 音频采集/播放完整链路
+- 匿名用户注册与 localStorage 持久化
+
+### Out of Scope (Non-Goals)
+
+- 不做用户密码/邮箱注册系统
+- 不做 Expo 移动客户端
+- 不做 Docker/CI/CD 部署
+- 不做 /test 和 /trace 页面替代或迁移
+- 不修改 LangGraph pipeline 和 evaluator 架构
+- 不修改 WebSocket 消息协议（audio_chunk / barge_in / tts_stream 等）
+- 不实现学习进度页（R-090）/ 设置页（R-091）——仅占位
+
+## Technical Standards
+
+| 维度 | 标准 |
+|------|------|
+| 后端语言 | TypeScript (strict mode) |
+| 后端框架 | Hono (HTTP) + ws (WebSocket) |
+| 数据库 | PostgreSQL + Drizzle ORM |
+| 前端框架 | React 18 + TypeScript |
+| 构建工具 | Vite 5 |
+| 路由 | React Router v6 (client-side) |
+| 样式 | CSS Modules + 设计 Token 复用 demo/ |
+| 音频 API | Web Audio API (MediaRecorder + AudioContext) |
+| 代码规范 | 无注释（非显而易见除外），函数优先，接口优先于 type alias |
+
+## Design Decisions
+
+| 决策 | 选择 | 理由 | 备选 |
+|------|------|------|------|
+| SessionPool 作为独立单例 | `export const sessionPool = new SessionPool()` | 与 wsManager 模式一致，server.ts 和 ws-manager 可共享引用 | 合并到 wsManager |
+| HTTP /test/text 路径保留 | 保留原有端点 + 新增 /sessions/:id/text | 向后兼容，trace-demo 和手动测试不受影响 | 直接替换 |
+| 匿名 userId 格式 | `anon_<nanoid(12)>` | 足够随机（62^12 ≈ 3e21 空间），不可猜测 | UUID / autoincrement |
+| SessionHandle.pipeline 可选 | `SessionPipeline \| null` | HTTP 文本输入不需要 pipeline（无 WS 连接） | 拆分两个 Handle 类型 |
+| Web 客户端路由 | 3 个独立页面 + React Router | 简单直接，不需要 SPA hydration | Next.js / Expo Router |
+| 音频采集方案 | MediaRecorder → AudioContext 重采样 | 浏览器原生 API，demo/ 已验证可行 | AudioWorklet (兼容性差) |
+| 样式方案 | CSS Modules + CSS 自定义属性 | 无额外依赖，复用 demo/ 设计 token | Tailwind / styled-components |
+
+## Architecture: SessionPool
+
+```typescript
+// mvp/server/src/session/session-pool.ts
+
+interface SessionHandle {
+  sessionId: number;
+  graphRunner: GraphRunner;
+  pipeline: SessionPipeline | null;  // null until WebSocket connects
+  meta: {
+    userId: number;
+    scenarioId: string;
+    scenarioName: string;
+    cefrLevel: string;
+    createdAt: number;
+  };
+}
+
+class SessionPool {
+  private sessions = new Map<number, SessionHandle>();
+
+  create(sessionId: number, meta: SessionMeta): SessionHandle;
+  get(sessionId: number): SessionHandle | undefined;
+  attachPipeline(sessionId: number, pipeline: SessionPipeline): void;
+  detachPipeline(sessionId: number): void;
+  delete(sessionId: number): void;
+  getByUserId(userId: number): SessionHandle[];
+}
+
+export const sessionPool = new SessionPool();
+```
+
+## API Design
+
+### 新增 API
+
+| Endpoint | Method | Request | Response | 说明 |
+|----------|--------|---------|----------|------|
+| `/users/anonymous` | POST | `{ nickname: string }` | `{ userId: string, nickname: string }` | 创建匿名用户 |
+| `/sessions` | POST | `{ scenarioCode: string, userId: string, cefrLevel?: string }` | `{ sessionId, scenario, openingLine, ... }` | 创建会话（替代 /test/session） |
+| `/sessions/:id/text` | POST | `{ text: string, audioBase64?: string }` | `{ response, corrections, round, ... }` | 文本输入（替代 /test/text） |
+
+### 保留 API（向后兼容）
+
+| Endpoint | 说明 |
+|----------|------|
+| `POST /test/session` | deprecated，内部 redirect 到 /sessions |
+| `POST /test/text` | deprecated，内部 redirect 到 /sessions/:id/text |
+| `POST /test/reset` | 改为从 SessionPool 获取/创建 runner |
+| `POST /test/trace-demo` | 改为使用 SessionPool |
+| `GET /test` | test.html — 开发工具保留 |
+| `GET /trace` | trace.html — 开发工具保留 |
+
+### API 鉴权
+
+- 所有 `/sessions/*` 请求携带 `userId` 参数（header 或 body）
+- 服务端验证 session 归属（session.userId === request.userId），不匹配返回 403
+- `/users/anonymous` 无需鉴权
+
+## Web Client Architecture
+
+```
+mvp/web/
+├── package.json
+├── vite.config.ts
+├── tsconfig.json
+├── index.html
+├── src/
+│   ├── main.tsx              # ReactDOM.createRoot + RouterProvider
+│   ├── App.tsx               # Route definitions
+│   ├── services/
+│   │   ├── api.ts            # HTTP client (fetch wrapper + error handling)
+│   │   └── websocket.ts      # WebSocket client (connect/send/close/reconnect)
+│   ├── hooks/
+│   │   ├── useAuth.ts        # userId/nickname from localStorage
+│   │   ├── useVoiceChat.ts   # audio capture → WS → playback state machine
+│   │   └── useScenarios.ts   # scenario list fetch + CEFR filter
+│   ├── pages/
+│   │   ├── LoginPage.tsx     # nickname input → POST /users/anonymous
+│   │   ├── ScenariosPage.tsx # scenario cards + CEFR filter → POST /sessions
+│   │   ├── ChatPage.tsx      # voice chat main page
+│   │   └── ReportPage.tsx    # session report
+│   ├── components/
+│   │   ├── ScenarioCard.tsx  # scene card with name/desc/CEFR/tags
+│   │   ├── ChatBubble.tsx    # user/AI message bubble
+│   │   ├── ChatList.tsx      # auto-scroll message list
+│   │   ├── MicButton.tsx     # 4-state microphone button
+│   │   ├── ConnectionStatus.tsx # WS connection indicator
+│   │   └── CEFRFilter.tsx    # CEFR level button group
+│   └── styles/
+│       ├── tokens.ts         # design tokens (colors/typography/spacing) from demo/
+│       └── globals.css       # global styles + CSS variables
+```
+
+### Voice Chat State Machine
+
+```mermaid
+stateDiagram-v2
+    [*] --> idle : 进入对话页
+
+    idle --> connecting : WebSocket 连接中
+    connecting --> ready : connected 消息
+    connecting --> error : 连接失败
+    error --> connecting : 重试
+
+    ready --> listening : 用户点击麦克风
+    listening --> processing : finalized transcript
+    listening --> idle : 取消
+
+    processing --> playing : AI 回复开始
+    processing --> ready : 无回复/错误
+
+    playing --> listening : 打断 (barge_in)
+    playing --> ready : AI 播放完成
+
+    ready --> ended : 结束会话
+    ended --> [*]
+```
+
+## DB Schema Changes
+
+### users 表新增字段
+
+```sql
+ALTER TABLE users ADD COLUMN anonymous_id VARCHAR(24) UNIQUE;
+CREATE UNIQUE INDEX idx_users_anonymous_id ON users(anonymous_id);
+```
+
+### conversation_turns 表（新增）
+
+```sql
+CREATE TABLE conversation_turns (
+  id SERIAL PRIMARY KEY,
+  session_id INTEGER NOT NULL REFERENCES sessions(id),
+  round_index INTEGER NOT NULL,
+  role VARCHAR(16) NOT NULL CHECK (role IN ('user', 'assistant')),
+  text TEXT NOT NULL,
+  corrections JSONB DEFAULT '[]',
+  pronunciation JSONB DEFAULT '{}',
+  created_at TIMESTAMP DEFAULT NOW()
+);
+CREATE INDEX idx_conversation_turns_session ON conversation_turns(session_id);
+```
+
+## Risks & Mitigations
+
+| Risk | Impact | Mitigation |
+|------|--------|------------|
+| SessionPool 内存泄漏（session 不清理） | High — 长时间运行内存耗尽 | 加入 TTL 过期机制（30min 无活动自动清理）；session end 时主动 cleanup |
+| HTTP 和 WS 路径竞争同一 GraphRunner | Medium — 并发调用 run() 导致状态错乱 | GraphRunner.run() 内部加锁（当前已有 currentRunId 机制防止并发） |
+| 匿名用户无法跨设备恢复 | Low — 用户换设备后丢失历史数据 | 符合 MVP 定位；后续可升级为账号系统 |
+| WebSocket 重连时 Pipeline 状态不一致 | Medium — 重连后 ASR/播放状态错位 | detachPipeline 时保留 graphRunner（含 conversationHistory），重连创建新 Pipeline 绑定 |
+| 浏览器兼容性 | Medium — Safari AudioContext 限制 | 启动时检测 API 可用性；Safari 需用户交互后才能 resume AudioContext |
+
+---
+
 *Tracked by DevFlow. Do not edit manually.*
+
+---
+
+## Feature: test.html 用户消息增强 (R-152 ~ R-157)
+
+> Based on: devflow/requirements.md (R-152 ~ R-157)
+
+### Business Process Flow
+
+```mermaid
+flowchart TD
+    RECORD[用户录音完成<br/>VAD 自动结束或手动停止] --> BLOB[音频数据生成 Blob URL<br/>存入消息对象中]
+    BLOB --> RENDER[渲染用户消息]
+
+    subgraph 消息结构["用户消息气泡结构"]
+        WAVEFORM[波形条: 7根竖线动画<br/>点击回放录音 blob URL]
+        ORIGINAL[原文: ASR 转写只读展示]
+        CORRECT_BTN[修正按钮: 展开编辑行]
+        TRANSLATE_BTN[翻译按钮: 查看中文翻译]
+        TTS_BTN[TTS 按钮: 播放正确发音]
+    end
+
+    RENDER --> WAVEFORM
+    RENDER --> ORIGINAL
+    RENDER --> CORRECT_BTN
+    RENDER --> TRANSLATE_BTN
+    RENDER --> TTS_BTN
+
+    WAVEFORM -->|点击| PLAY_BLOB[AudioContext 播放 blob URL]
+    TRANSLATE_BTN -->|点击| FETCH_TRANS[POST /test/translate]
+    FETCH_TRANS --> SHOW_TRANS[展示中文翻译 + 关键词标签]
+
+    CORRECT_BTN -->|点击| EDIT_ROW[展开编辑行<br/>预填原文内容]
+    EDIT_ROW --> USER_EDIT[用户修改文本]
+    USER_EDIT --> CONFIRM{修正 ≠ 原文?}
+
+    CONFIRM -->|是| SHOW_CORRECTED[展示独立修正文本行]
+    CONFIRM -->|否| HIDE_ROW[收起编辑行<br/>不展示修正文本]
+
+    TTS_BTN -->|点击| CHECK_CORRECTED{有修正文本?}
+    CHECK_CORRECTED -->|是| TTS_CORRECTED[POST /test/tts 播放修正文本]
+    CHECK_CORRECTED -->|否| TTS_ORIGINAL[POST /test/tts 播放原文]
+```
+
+### Scope & Boundaries
+
+#### In Scope
+
+- **test.html only** — 不改 chat.html 或其他文件
+- 用户音频 blob URL 留存（内存级别，不持久化）
+- 用户消息增加波形动画条（复用现有 `.msg-wavebar` CSS）
+- 用户消息结构化渲染：从 `div.textContent = text` 升级为 `buildUserMessage()`
+- 用户消息支持翻译按钮（复用现有 `/test/translate` API）
+- 独立修正文本编辑行（非原文原地编辑）
+- TTS 播放按钮：优先播放修正文本，无修正则播原文
+- 纯文本输入（无音频）时：无波形条，其他功能正常
+
+#### Out of Scope (Non-Goals)
+
+- **不改 chat.html** — 仅限 test.html
+- **不上传音频到服务端** — blob URL 仅浏览器本地内存
+- **不做发音评分可视化**
+- **不做修正文本的持久化** — 页面刷新后修正内容丢失
+- **不修改服务端 API** — 复用现有 `/test/tts`、`/test/translate`
+- **不修改 ASR pipeline** — 只改前端展示层
+
+### Technical Standards
+
+| 维度 | 标准 |
+|------|------|
+| 语言 | 纯 HTML + vanilla JavaScript（与现有 test.html 一致） |
+| 框架 | 无 |
+| 音频播放 | blob URL 回放用 `<audio>` 元素；TTS 复用现有 `playTTS()` |
+| 音频存储 | `URL.createObjectURL(blob)` — 浏览器内存级别 |
+| CSS | 复用现有 `.msg-wavebar`、`.msg-toolbar`、`.msg-translation` 样式 |
+| 编码规范 | 无注释，与现有 `addMessage()` / `buildAIMessage()` 风格一致 |
+
+### Data Model: msgStates 扩展
+
+当前 `msgStates` 仅存储 AI 消息。扩展为用户消息也存储状态：
+
+```javascript
+// 新 (AI 消息字段不变，用户消息追加新字段)
+msgStates.set(msgId, {
+  text,                    // ASR 转写原文 (始终存在)
+  blobUrl: null,           // 音频 blob URL (纯文本输入时为 null)
+  showTranslation: false,
+  translationData: null,
+  correctedText: null,     // 用户修正后的文本 (未编辑时为 null)
+  showCorrectionEdit: false, // 编辑行是否展开
+  showCorrected: false,    // 修正文本是否展示为独立行
+});
+```
+
+### Component Architecture: buildUserMessage()
+
+对标 AI 消息的 `buildAIMessage()`，新建 `buildUserMessage()`：
+
+```
+buildUserMessage(container, msgId, text, blobUrl)
+  ├── Row 1: 波形条 (.msg-wavebar, 仅 blobUrl 存在时渲染)
+  │     └── 7 根 .wf-bar，点击 → <audio> 播放 blobUrl
+  ├── Row 2: 原文 (.msg-original, 始终可见)
+  ├── Row 3: 修正文本编辑行 (.msg-correction-edit, 默认隐藏)
+  │     └── textarea 预填原文，确认后若 ≠ 原文则显示修正文本行
+  ├── Row 4: 修正后文本行 (.msg-corrected-text, 默认隐藏)
+  ├── Row 5: 翻译 (.msg-translation, 默认隐藏)
+  └── Bottom: 工具栏 (.msg-toolbar)
+        ├── 🔊 回放 (仅 blobUrl 存在时显示，播放录音)
+        ├── 🔊 TTS (始终显示)
+        ├── ✏️ 修正 (展开/收起编辑行)
+        └── 🌐 翻译
+```
+
+### Key Implementation Changes
+
+#### 1. `send()` 函数修改
+
+```
+当前: audioChunks → encodeWAV() → base64 → 发送 → audioChunks = []
+新:   audioChunks → encodeWAV() → base64 → 发送
+                    → 额外：WAV blob → URL.createObjectURL() → blobUrl
+                    → audioChunks = []
+                    → addMessage('user', text, ..., blobUrl)
+```
+
+#### 2. `addMessage()` 函数修改
+
+```javascript
+// 新签名
+function addMessage(role, text, meta, corrections, trace, fromASR, enrichedTranscript, blobUrl)
+
+// role === 'user' 时
+if (role === 'user') {
+  buildUserMessage(div, msgId, text, blobUrl);
+} else if (role === 'ai') {
+  buildAIMessage(div, text, meta, corrections, trace, enrichedTranscript);
+}
+```
+
+#### 3. WAV Blob 生成
+
+在 `send()` 中，除了现有 `encodeWAV()` 生成 base64，额外调用 `encodeWAVBlob()` 生成 blob URL：
+
+```javascript
+function encodeWAVBlob(chunks, sampleRate) {
+  // 内部逻辑同 encodeWAV 前半部分（合并 + PCM 转换 + WAV header）
+  // 返回 new Blob([wav], { type: 'audio/wav' })
+}
+```
+
+### Design Decisions
+
+| 决策 | 选择 | 理由 | 备选 |
+|------|------|------|------|
+| 波形条复用 `.msg-wavebar` CSS | 复用 AI 样式 | 视觉一致，用户/AI 消息镜像设计 | 新建独立样式 |
+| 修正文本独立行而非原地编辑 | 原文+修正 各行独立 | 原文作为 ASR 参照始终可见 | contenteditable 原地编辑 |
+| 修正文本 = 原文时隐藏修正行 | 不展示无差异修正 | 用户要求；减少视觉噪音 | 始终显示 |
+| blob URL 内存存储 | `URL.createObjectURL()` | 简单，页面刷新自动清理 | IndexedDB |
+| blob URL 播放用 `<audio>` | 轻量 HTML 元素 | 比 AudioContext 更简单，blob URL 天然支持 | AudioContext.decodeAudioData |
+| TTS 播放复用 `playTTS()` | 同一函数 | 与现有重播逻辑一致 | 新建独立函数 |
+| 翻译复用 `/test/translate` | 同一函数+API | 与 AI 消息翻译完全一致 | 新建独立函数 |
+
+### Risks & Mitigations
+
+| 风险 | 影响 | 缓解措施 |
+|------|------|----------|
+| blob URL 内存泄漏（多次录音） | Medium | 新 blob 生成前 `URL.revokeObjectURL(旧 blobUrl)` |
+| 大音频 blob 卡顿 | Low — 录音 < 30s | 同现有 encodeWAV 的分块处理 |
+| msgStates 字段扩展破坏 AI 消息 | Medium | 仅新增字段，AI 消息路径不读取用户专用字段 |
+| `<audio>` 播放 blob URL 兼容性 | Low | 标准 HTML5 API，主流浏览器全支持 |
+
+### CSS Additions
+
+```css
+/* ─── User Message: Correction Edit Row ─── */
+.msg-correction-edit {
+  display: none;
+  margin-top: 6px;
+}
+.msg-correction-edit.open { display: block; }
+.msg-correction-edit textarea {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid rgba(255,255,255,0.3);
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: inherit;
+  resize: vertical;
+  min-height: 36px;
+  background: rgba(255,255,255,0.15);
+  color: #fff;
+}
+.msg-correction-edit .correction-actions {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+.msg-correction-edit .correction-actions button {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  background: rgba(255,255,255,0.2);
+  border: 1px solid rgba(255,255,255,0.3);
+  color: #fff;
+}
+
+/* ─── User Message: Corrected Text Display ─── */
+.msg-corrected-text {
+  display: none;
+  margin-top: 6px;
+  padding: 4px 8px;
+  background: #ecfdf5;
+  border-left: 2px solid #22c55e;
+  border-radius: 0 4px 4px 0;
+  font-size: 13px;
+  color: #047857;
+}
+
+/* ─── User Message Toolbar ─── */
+.msg.user .msg-toolbar {
+  border-top-color: rgba(255,255,255,0.2);
+}
+.msg.user .msg-toolbar button {
+  color: rgba(255,255,255,0.7);
+  border-color: rgba(255,255,255,0.2);
+}
+.msg.user .msg-toolbar button:hover {
+  background: rgba(255,255,255,0.15);
+  color: #fff;
+}
+
+/* ─── User Message Translation ─── */
+.msg.user .msg-translation {
+  background: rgba(255,255,255,0.1);
+  border-color: rgba(255,255,255,0.15);
+}
+.msg.user .msg-translation .trans-text {
+  color: rgba(255,255,255,0.85);
+}
+.msg.user .msg-translation .kw-tag {
+  background: rgba(255,255,255,0.15);
+  border-color: rgba(255,255,255,0.2);
+  color: rgba(255,255,255,0.8);
+}
+
+/* ─── User Message Original Text ─── */
+.msg.user .msg-original {
+  display: block;
+  color: rgba(255,255,255,0.9);
+  background: rgba(255,255,255,0.1);
+  border-color: rgba(255,255,255,0.15);
+}
+```
+

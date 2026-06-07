@@ -1719,4 +1719,497 @@ T-210 (ASRBridge 状态机) → T-211 (SessionPipeline 可撤回) → T-212 (边
 ```
 
 ---
+
+# MVP 产品化: Server 多用户 + Web 客户端 (R-131 ~ R-142)
+
+> Generated: 2026-06-07
+
+## T-213: SessionPool 实现
+
+**Status:** done
+**Covers:** R-131
+**Complexity:** medium
+**Depends On:** none
+**Files:**
+- `mvp/server/src/session/session-pool.ts` (new)
+- `mvp/server/src/session/index.ts` (update)
+
+**Description:**
+创建 SessionPool 单例类，管理 `Map<number, SessionHandle>`。替代 server.ts 中全局 testRunner。
+
+**Acceptance:**
+- [ ] SessionPool 类: create / get / delete / has / attachPipeline / detachPipeline
+- [ ] SessionHandle 接口: sessionId, graphRunner, pipeline, meta
+- [ ] TC-355, TC-356, TC-357
+
+---
+
+## T-214: WebSocket 集成 SessionPool
+
+**Status:** done
+**Covers:** R-132
+**Complexity:** medium
+**Depends On:** T-213
+**Files:**
+- `mvp/server/src/ws/ws-manager.ts`
+- `mvp/server/src/pipeline/session-pipeline.ts`
+
+**Description:**
+ws-manager 在 WebSocket 连接时从 SessionPool 获取/创建 SessionHandle，绑定 pipeline。
+
+**Acceptance:**
+- [ ] handleConnection 从 SessionPool get 或 create SessionHandle
+- [ ] SessionPipeline 创建后 attachPipeline
+- [ ] ws close 时 detachPipeline（保留 Handle）
+- [ ] TC-358, TC-359, TC-360
+
+---
+
+## T-215: 匿名用户 API
+
+**Status:** done
+**Covers:** R-134
+**Complexity:** low
+**Depends On:** none
+**Files:**
+- `mvp/server/src/db/schema.ts`
+- `mvp/server/src/server.ts`
+
+**Description:**
+users 表新增 anonymous_id 字段，POST /users/anonymous 创建匿名用户。
+
+**Acceptance:**
+- [ ] users schema 新增 anonymous_id VARCHAR(24) UNIQUE
+- [ ] POST /users/anonymous → { userId, nickname }
+- [ ] userId = anon_<nanoid(12)>
+- [ ] TC-363, TC-364
+
+---
+
+## T-216: 会话 API 重构
+
+**Status:** done
+**Covers:** R-131, R-132
+**Complexity:** medium
+**Depends On:** T-213
+**Files:**
+- `mvp/server/src/server.ts`
+
+**Description:**
+新增 POST /sessions + POST /sessions/:id/text，通过 SessionPool 管理，旧端点保留兼容。
+
+**Acceptance:**
+- [ ] POST /sessions → SessionPool.create()
+- [ ] POST /sessions/:id/text → SessionPool.get().graphRunner.run()
+- [ ] /test/* 保留向后兼容
+
+---
+
+## T-217: Session 持久化
+
+**Status:** done
+**Covers:** R-133
+**Complexity:** medium
+**Depends On:** T-213, T-215
+**Files:**
+- `mvp/server/src/db/schema.ts`
+- `mvp/server/src/server.ts`
+- `mvp/server/src/pipeline/session-pipeline.ts`
+
+**Description:**
+sessions 表写入元信息，新增 conversation_turns 表，fire-and-forget 持久化。
+
+**Acceptance:**
+- [ ] POST /sessions 写入 sessions 表
+- [ ] conversation_turns Drizzle schema + migration
+- [ ] 每轮对话结束写入 conversation_turns
+- [ ] TC-361, TC-362
+
+---
+
+## T-218: Web 客户端脚手架
+
+**Status:** done
+**Covers:** R-135
+**Complexity:** low
+**Depends On:** none
+**Files:**
+- `mvp/web/` (new directory)
+
+**Description:**
+创建 React + TypeScript + Vite 项目，dev proxy 配置，路由骨架。
+
+**Acceptance:**
+- [ ] package.json + vite.config.ts + tsconfig.json + index.html
+- [ ] Vite proxy: /api → localhost:8787, /ws → ws://localhost:8787/ws
+- [ ] Router: /, /login, /chat/:sessionId, /report/:sessionId
+- [ ] styles/tokens.ts 复用 demo/ 设计 token
+- [ ] TC-365
+
+---
+
+## T-219: 场景选择页
+
+**Status:** done
+**Covers:** R-136
+**Complexity:** medium
+**Depends On:** T-215, T-218
+**Files:**
+- `mvp/web/src/pages/LoginPage.tsx`
+- `mvp/web/src/pages/ScenariosPage.tsx`
+- `mvp/web/src/hooks/useAuth.ts`
+- `mvp/web/src/hooks/useScenarios.ts`
+- `mvp/web/src/services/api.ts`
+- `mvp/web/src/components/ScenarioCard.tsx`
+- `mvp/web/src/components/CEFRFilter.tsx`
+
+**Description:**
+匿名登录页 + 场景选择页。
+
+**Acceptance:**
+- [ ] LoginPage: 昵称 → POST /users/anonymous → localStorage
+- [ ] ScenariosPage: GET /scenarios → 卡片 + CEFR 筛选
+- [ ] 点击卡片 → POST /sessions → /chat/:sessionId
+- [ ] TC-366, TC-367
+
+---
+
+## T-220: 语音对话页
+
+**Status:** done
+**Covers:** R-137
+**Complexity:** high
+**Depends On:** T-214, T-218, T-219
+**Files:**
+- `mvp/web/src/pages/ChatPage.tsx`
+- `mvp/web/src/hooks/useVoiceChat.ts`
+- `mvp/web/src/services/websocket.ts`
+- `mvp/web/src/components/ChatBubble.tsx`
+- `mvp/web/src/components/ChatList.tsx`
+- `mvp/web/src/components/MicButton.tsx`
+- `mvp/web/src/components/ConnectionStatus.tsx`
+
+**Description:**
+语音对话核心页面: WS 音频流 + 聊天气泡 + 麦克风状态机 + 打断。
+
+**Acceptance:**
+- [ ] WS 连接管理 + 状态指示器
+- [ ] 麦克风采集 → 16kHz PCM → WS audio_chunk
+- [ ] tts_stream 接收 → AudioContext 播放
+- [ ] ChatBubble/ChatList 渲染
+- [ ] MicButton 4 态切换
+- [ ] 打断 + 文本 fallback + 权限降级
+- [ ] TC-368, TC-369, TC-370
+
+---
+
+## T-221: 会话报告页
+
+**Status:** done
+**Covers:** R-138
+**Complexity:** low
+**Depends On:** T-220
+**Files:**
+- `mvp/web/src/pages/ReportPage.tsx`
+
+**Description:**
+会话结束后展示纠正汇总和发音评分。
+
+**Acceptance:**
+- [ ] 纠错列表 + 发音评分 + 改进建议
+- [ ] "再来一轮" / "返回首页" 按钮
+- [ ] TC-371
+
+---
+
+## T-222: 测试工具入口分离
+
+**Status:** done
+**Covers:** R-139
+**Complexity:** low
+**Depends On:** T-218
+**Files:**
+- `mvp/web/src/App.tsx`
+
+**Description:**
+确保生产 UI 不含 /test 和 /trace 链接。
+
+**Acceptance:**
+- [ ] TC-372
+
+---
+
+## T-223: ASR Chain-Window 合并
+
+**Status:** done
+**Covers:** R-140
+**Complexity:** medium
+**Depends On:** T-214
+**Files:**
+- `mvp/server/src/pipeline/asr-bridge.ts`
+- `mvp/server/src/pipeline/session-pipeline.ts`
+
+**Description:**
+R-127~R-130 的 chain-window 方案。注意: T-210~T-212 已完成部分逻辑 (currentRunId 已存在于 session-pipeline.ts)。
+
+**Acceptance:**
+- [ ] FINALIZED_PAUSE_MS 确认已改为 2000
+- [ ] 确认 chunks 保留+合并逻辑正确
+- [ ] 确认 pending 清理正确
+- [ ] TC-373, TC-374
+
+---
+
+## T-224: AI 响应感知优化
+
+**Status:** done
+**Covers:** R-141
+**Complexity:** low
+**Depends On:** T-220
+**Files:**
+- `mvp/web/src/pages/ChatPage.tsx`
+- `mvp/web/src/components/MicButton.tsx`
+
+**Description:**
+loading 状态文案和 typing indicator。
+
+**Acceptance:**
+- [ ] "AI is thinking..." / "AI is speaking..." 状态文案
+- [ ] 超过 3s 第二行文案
+- [ ] TC-375
+
+---
+
+## T-225: 错误降级体验
+
+**Status:** done
+**Covers:** R-142
+**Complexity:** low
+**Depends On:** T-220
+**Files:**
+- `mvp/web/src/services/websocket.ts`
+- `mvp/web/src/pages/ChatPage.tsx`
+
+**Description:**
+WS 断线重连 + LLM 超时提示 + 权限降级。
+
+**Acceptance:**
+- [ ] WS 断线 toast + 自动重连（3 次指数退避）
+- [ ] 重连失败手动重试
+- [ ] LLM 超时友好提示
+- [ ] TC-376, TC-377, TC-378
+
+---
+
+## Summary
+
+| Group | Tasks | Status |
+|-------|-------|--------|
+| G1 (parallel) | T-213, T-215, T-218 | done |
+| G2 (parallel) | T-214, T-216, T-217, T-219 | done |
+| G3 (sequential) | T-220 → T-221 | done |
+| G4 (parallel) | T-222, T-223, T-224, T-225 | done |
+
+## Execution Order
+
+```
+G1: T-213 (SessionPool) ─┬─→ G2: T-214 (WS集成) ─→ G3: T-220 (对话页) ─→ T-221 (报告页)
+                          │                                         ─→ G4: T-224, T-225
+    T-215 (用户API) ──────┤
+                          │        T-216 (会话API) [after T-213]
+    T-218 (Web脚手架) ────┤
+                          └─→ G2: T-219 (场景页) [after T-215, T-218]
+                                                                    G4: T-222 [after T-218]
+                                                                        T-223 [after T-214]
+```
+
+---
+
+# Phase: 项目精简 + Web 客户端重写 (R-143 ~ R-151)
+
+> Generated: 2026-06-07
+
+## Phase 1: 服务端精简（可并行）
+
+### T-226: 删除 LiveKit 集成代码
+**Status:** done
+**Covers:** R-143
+**Complexity:** medium
+**Depends On:** none
+**Files:**
+- `mvp/server/src/livekit/` — 删除整个目录
+- `mvp/server/src/server.ts` — 移除 LiveKit import 和路由
+- `mvp/server/package.json` — 移除 `@livekit/rtc-node`, `livekit-server-sdk`
+
+### T-227: 删除 Expo 客户端
+**Status:** done
+**Covers:** R-144
+**Complexity:** low
+**Depends On:** none
+**Files:**
+- `mvp/client/` — 删除整个目录
+- `package.json` — workspaces 移除 `mvp/client`
+
+### T-228: 删除 Vite Web + LiveKit 二进制
+**Status:** done
+**Covers:** R-145
+**Complexity:** low
+**Depends On:** none
+**Files:**
+- `mvp/web/` — 删除整个目录
+- `mvp/livekit-bin/` — 删除目录
+- `mvp/livekit-server.z*` — 删除文件
+- `mvp/docker-compose.yml` — 删除文件
+
+---
+
+## Phase 2: 代码清理（依赖 Phase 1）
+
+### T-229: 清理 server.ts 未使用代码
+**Status:** done
+**Covers:** R-146
+**Complexity:** low
+**Depends On:** T-226
+**Files:**
+- `mvp/server/src/server.ts` — 移除未使用的 import 和路由
+
+---
+
+## Phase 3: Web 客户端（顺序依赖）
+
+### T-230: 创建 chat.html 基础框架
+**Status:** done
+**Covers:** R-147
+**Complexity:** high
+**Depends On:** T-226
+**Files:**
+- `mvp/server/chat.html` — 新建，用户向 AI 口语陪练页面
+- `mvp/server/src/server.ts` — 新增 GET /chat 路由
+
+### T-231: chat.html 场景选择 + 会话创建
+**Status:** done
+**Covers:** R-148
+**Complexity:** medium
+**Depends On:** T-230
+**Files:**
+- `mvp/server/chat.html` — 场景卡片 + CEFR 筛选 + 创建会话
+
+### T-232: chat.html 语音对话页
+**Status:** done
+**Covers:** R-149
+**Complexity:** high
+**Depends On:** T-230
+**Files:**
+- `mvp/server/chat.html` — WebSocket 语音对话完整循环
+
+### T-233: chat.html 会话报告页
+**Status:** done
+**Covers:** R-150
+**Complexity:** medium
+**Depends On:** T-232
+**Files:**
+- `mvp/server/chat.html` — 会话结束报告
+
+---
+
+## Phase 4: 验证
+
+### T-234: 端到端验证 + 修复
+**Status:** done
+**Covers:** R-151
+**Complexity:** medium
+**Depends On:** T-226, T-227, T-228, T-229, T-230, T-231, T-232, T-233
+**Files:**
+- 验证精简后服务编译 + 启动正常
+- 验证 /chat 完整对话流程
+- 验证 /test 页面仍可用
+
+---
+
+## Summary
+
+| Group | Tasks | Status |
+|-------|-------|--------|
+| G1 (parallel) | T-226, T-227, T-228 | done |
+| G2 (sequential) | T-229 | done |
+| G3 (sequential) | T-230 → T-231, T-232 → T-233 | done |
+| G4 (final) | T-234 | done |
+
+## Execution Order
+
+```
+Phase 1 (并行):
+  T-226 (删除 LiveKit)
+  T-227 (删除 Expo)
+  T-228 (删除 Vite Web + 二进制)
+
+Phase 2 (依赖 T-226):
+  T-229 (清理 server.ts)
+
+Phase 3 (依赖 T-226):
+  T-230 (chat.html 基础框架)
+    ├─→ T-231 (场景选择 + 会话)
+    └─→ T-232 (语音对话页)
+          └─→ T-233 (会话报告)
+
+Phase 4 (依赖 ALL):
+  T-234 (端到端验证)
+```
+
+---
+
+## User Message Enhancement (test.html)
+
+> Source: R-152 ~ R-157
+> Design: devflow/design.md § User Message Enhancement
+
+### T-235: CSS Additions for User Message Styles ✅
+**Status:** done
+**Covers:** R-152, R-153, R-154, R-155, R-156, R-157
+**Complexity:** low
+**Depends On:** none
+**Files:**
+- `mvp/server/test.html` — ~70 lines CSS before `</style>`
+
+### T-236: encodeWAVBlob() Function ✅
+**Status:** done
+**Covers:** R-152
+**Complexity:** low
+**Depends On:** none
+**Files:**
+- `mvp/server/test.html` — new function after writeStr()
+
+### T-237: send() Modifications for Blob URL ✅
+**Status:** done
+**Covers:** R-152
+**Complexity:** low
+**Depends On:** T-236
+**Files:**
+- `mvp/server/test.html` — currentBlobUrl variable + send() blob generation/cleanup
+
+### T-238: addMessage() Refactoring ✅
+**Status:** done
+**Covers:** R-152, R-153
+**Complexity:** low
+**Depends On:** T-237
+**Files:**
+- `mvp/server/test.html` — new signature with blobUrl, user message routing
+
+### T-239: buildUserMessage() Implementation ✅
+**Status:** done
+**Covers:** R-152, R-153, R-154, R-155, R-156
+**Complexity:** high
+**Depends On:** T-235, T-238
+**Files:**
+- `mvp/server/test.html` — structured user message builder
+
+### T-240: Interaction Functions (replay, TTS, correction) ✅
+**Status:** done
+**Covers:** R-152, R-154, R-156, R-157
+**Complexity:** medium
+**Depends On:** T-239
+**Files:**
+- `mvp/server/test.html` — msgReplayOwn, msgUserTTS, msgToggleCorrection, msgConfirmCorrection, msgCancelCorrection
+
+---
 *Tracked by DevFlow. Do not edit manually.*

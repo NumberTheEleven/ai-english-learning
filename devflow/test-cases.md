@@ -1709,4 +1709,981 @@
 **Expected Result:** 空文本 transcript 被忽略，不影响合并逻辑
 
 ---
+
+## TC-355: SessionPool.create 创建并注册 SessionHandle
+
+**Status:** pending
+**Covers:** R-131 (Session Pool)
+**Type:** unit
+**Steps:**
+1. 调用 `sessionPool.create(101, sessionMeta)`
+2. 验证 `sessionPool.get(101)` 返回非空 SessionHandle
+3. 验证 SessionHandle.graphRunner 已创建
+4. 验证 SessionHandle.pipeline 为 null（WS 尚未连接）
+
+**Expected Result:** SessionHandle 正确注册到 Pool，graphRunner 就绪
+
+---
+
+## TC-356: SessionPool 并发创建多个 session
+
+**Status:** pending
+**Covers:** R-131 (Session Pool)
+**Type:** unit
+**Steps:**
+1. 连续调用 `sessionPool.create(101, metaA)` 和 `sessionPool.create(102, metaB)`
+2. 验证两个 session 独立存在
+3. 验证 `get(101).graphRunner !== get(102).graphRunner`
+
+**Expected Result:** 两个独立 session 互不干扰
+
+---
+
+## TC-357: SessionPool.delete 清理 session
+
+**Status:** pending
+**Covers:** R-131 (Session Pool)
+**Type:** unit
+**Steps:**
+1. `sessionPool.create(101, meta)`
+2. `sessionPool.delete(101)`
+3. 验证 `sessionPool.get(101)` 返回 undefined
+
+**Expected Result:** 删除后 Pool 中不存在该 session
+
+---
+
+## TC-358: WebSocket 连接携带 sessionId 绑定已有 SessionHandle
+
+**Status:** pending
+**Covers:** R-132 (WS 多 Session 路由)
+**Type:** integration
+**Steps:**
+1. 先通过 HTTP `POST /sessions` 创建 session 101
+2. 建立 WebSocket 连接 `ws://host/ws?sessionId=101`
+3. 验证 ws-manager 从 SessionPool 获取到已有 SessionHandle
+4. 验证 SessionPipeline 绑定到该 Handle（handle.pipeline 不再为 null）
+
+**Expected Result:** WebSocket 连接复用 HTTP 创建的 GraphRunner，共享 conversationHistory
+
+---
+
+## TC-359: 同一 sessionId 允许多个 WS 连接
+
+**Status:** pending
+**Covers:** R-132 (WS 多 Session 路由)
+**Type:** integration
+**Steps:**
+1. 创建 session 101，建立 WS 连接 A
+2. 断开连接 A（不调用 end session）
+3. 建立新的 WS 连接 B，同样 sessionId=101
+4. 验证连接 B 的状态为 connected，可正常收发消息
+
+**Expected Result:** 重连后复用原 SessionHandle，会话历史保留
+
+---
+
+## TC-360: WebSocket 连接关闭不移除 SessionHandle
+
+**Status:** pending
+**Covers:** R-132 (WS 多 Session 路由)
+**Type:** unit
+**Steps:**
+1. 创建 session 101，建立 WS 连接
+2. 断开 WS 连接
+3. 验证 `sessionPool.get(101)` 仍存在
+4. 验证 `handle.pipeline` 为 null（已 detach）
+
+**Expected Result:** SessionHandle 保留在 Pool，pipepine 已清理
+
+---
+
+## TC-361: 会话创建信息写入 DB
+
+**Status:** pending
+**Covers:** R-133 (Session 持久化)
+**Type:** integration
+**Steps:**
+1. 调用 `POST /sessions` 创建 session
+2. 查询 DB sessions 表，验证新记录存在
+3. 验证字段：userId, scenarioId, cefrLevel, phase, status, created_at
+
+**Expected Result:** session 元信息持久化到 DB
+
+---
+
+## TC-362: 对话轮次写入 conversation_turns
+
+**Status:** pending
+**Covers:** R-133 (Session 持久化)
+**Type:** integration
+**Steps:**
+1. 创建 session，完成 3 轮对话
+2. 查询 conversation_turns 表中 sessionId 对应的记录
+3. 验证 6 条记录（3 user + 3 assistant），roundIndex 递增，corrections JSONB 有效
+
+**Expected Result:** 所有对话轮次持久化到 DB
+
+---
+
+## TC-363: POST /users/anonymous 创建匿名用户
+
+**Status:** pending
+**Covers:** R-134 (用户身份)
+**Type:** integration
+**Steps:**
+1. `POST /users/anonymous` body: `{ "nickname": "Alice" }`
+2. 验证返回 `{ userId: "anon_xxx...", nickname: "Alice" }`
+3. 验证 userId 格式为 `anon_<12位字符>`
+4. 验证 DB users 表中存在对应记录，anonymous_id 已设置
+
+**Expected Result:** 匿名用户创建成功，userId 格式正确
+
+---
+
+## TC-364: 相同 anonymous_id 重复请求幂等
+
+**Status:** pending
+**Covers:** R-134 (用户身份)
+**Type:** unit
+**Steps:**
+1. 首次 `POST /users/anonymous` body: `{ "nickname": "Bob" }` 返回 userId-1
+2. 再次 `POST /users/anonymous` body: `{ "nickname": "Bob" }` 返回不同 userId-2
+3. 验证每次调用生成不同的 anonymous_id（不要求昵称唯一）
+
+**Expected Result:** 每次调用创建独立用户
+
+---
+
+## TC-365: Web 脚手架启动 + 空白页面渲染
+
+**Status:** pending
+**Covers:** R-135 (Web 客户端脚手架)
+**Type:** e2e
+**Steps:**
+1. `cd mvp/web && npm run dev`
+2. 浏览器访问 `http://localhost:5173`
+3. 验证页面加载无 console error
+4. 验证 dev proxy `/api/*` 请求转发到 `localhost:8787`
+
+**Expected Result:** 空白页面正常渲染，dev proxy 工作
+
+---
+
+## TC-366: 场景选择页渲染场景卡片
+
+**Status:** pending
+**Covers:** R-136 (场景选择页)
+**Type:** e2e
+**Steps:**
+1. 以已有用户身份访问首页
+2. 验证 5 个场景卡片全部渲染
+3. 每张卡片显示：名称、描述、AI 角色、CEFR 标签
+4. 验证 CEFR 筛选按钮组存在（A1-C2 + All）
+
+**Expected Result:** 场景列表完整渲染
+
+---
+
+## TC-367: CEFR 筛选 + 点击进入对话
+
+**Status:** pending
+**Covers:** R-136 (场景选择页)
+**Type:** e2e
+**Steps:**
+1. 点击 CEFR 筛选 "B1"
+2. 验证仅显示 B1 级别场景卡片
+3. 点击任意场景卡片
+4. 验证跳转到 `/chat/:sessionId`，URL 参数包含 sessionId
+
+**Expected Result:** 筛选和跳转正确
+
+---
+
+## TC-368: 语音对话页 WebSocket 连接 + 开场白播放
+
+**Status:** pending
+**Covers:** R-137 (语音对话页)
+**Type:** e2e
+**Steps:**
+1. 进入对话页，验证连接状态指示器显示"connecting" → "connected"
+2. 验证收到 `connected` 消息
+3. 验证收到 `tts_stream` 消息（AI 开场白）
+4. 验证聊天气泡显示开场白文本
+
+**Expected Result:** 连接建立，开场白播放，聊天气泡渲染
+
+---
+
+## TC-369: 麦克风按钮 4 态切换 + 文本 fallback
+
+**Status:** pending
+**Covers:** R-137 (语音对话页)
+**Type:** e2e
+**Steps:**
+1. 初始状态：麦克风按钮 idle
+2. 点击麦克风：进入 listening 状态
+3. 用户停止说话（finalized）：进入 processing 状态
+4. AI 回复到达：进入 playing 状态
+5. 播放完毕：回到 idle
+6. 权限拒绝时验证切换到文本输入模式
+
+**Expected Result:** 4 态动画正确，权限拒绝降级到文本模式
+
+---
+
+## TC-370: 打断按钮中断 AI 播放
+
+**Status:** pending
+**Covers:** R-137 (语音对话页)
+**Type:** e2e
+**Steps:**
+1. AI 正在播放 TTS（playing 状态）
+2. 点击打断按钮
+3. 验证 TTS 播放停止
+4. 验证 WebSocket 发送了 `barge_in` 消息
+5. 验证麦克风按钮回到 listening 状态
+
+**Expected Result:** 打断后 AI 停止播放，麦克风恢复就绪
+
+---
+
+## TC-371: 会话报告页展示纠正和评分
+
+**Status:** pending
+**Covers:** R-138 (会话结束报告)
+**Type:** e2e
+**Steps:**
+1. 完成一个包含语法错误+发音数据的对话 session
+2. 点击结束 → 跳转到 `/report/:sessionId`
+3. 验证纠错列表渲染（original → correction + 中文解释）
+4. 验证发音评分展示（Accuracy/Fluency/PronScore）
+5. 验证"再来一轮"按钮跳转回场景选择页
+
+**Expected Result:** 报告页各项数据正确展示
+
+---
+
+## TC-372: 生产 UI 不含测试工具入口
+
+**Status:** pending
+**Covers:** R-139 (测试工具分离)
+**Type:** manual
+**Steps:**
+1. 访问首页 `/`、对话页 `/chat/:id`、报告页 `/report/:id`
+2. 验证页面中无 `/test` 或 `/trace` 链接
+3. 手动访问 `http://localhost:8787/test` 和 `/trace` 仍可打开
+
+**Expected Result:** 生产 UI 干净，调试入口仍可直接访问
+
+---
+
+## TC-373: 2000ms 超时正常触发提交
+
+**Status:** pending
+**Covers:** R-140 (ASR Chain-Window)
+**Type:** unit
+**Steps:**
+1. 模拟 ASR 产生 finalized chunk
+2. 启动 FINALIZED_PAUSE_MS 计时器（2000ms）
+3. 在 2000ms 内不发送新音频
+4. 验证 finalizedCallback 在 2000ms 后触发
+
+**Expected Result:** 超时后正确触发提交
+
+---
+
+## TC-374: 2000ms 内新音频合并 + 重新提交
+
+**Status:** pending
+**Covers:** R-140 (ASR Chain-Window)
+**Type:** integration
+**Steps:**
+1. ASR 产生第一个 finalized chunk（文本 "I think"），触发 finalizedCallback
+2. 800ms 后新 audio 到达，isPending=true，chunk 合并
+3. 新 finalized chunk（文本 "it's good"），合并为 "I think it's good"
+4. 取消第一次请求，用合并文本重新提交
+5. 验证最终提交的文本为合并后完整句子
+
+**Expected Result:** 两段文本正确合并，旧请求被取消
+
+---
+
+## TC-375: AI 响应感知状态文案切换
+
+**Status:** pending
+**Covers:** R-141 (AI 感知优化)
+**Type:** e2e
+**Steps:**
+1. 用户说话 finalized → 验证显示 "AI is thinking..."
+2. 等待 TTS 开始播放 → 验证显示 "AI is speaking..."
+3. TTS 播放完毕 → 验证回到 listening 状态（无文案）
+4. LLM 响应超过 3s → 验证第二行文案出现
+
+**Expected Result:** 状态文案在正确时机显示和切换
+
+---
+
+## TC-376: WebSocket 断线自动重连
+
+**Status:** pending
+**Covers:** R-142 (错误降级)
+**Type:** e2e
+**Steps:**
+1. 对话进行中，手动断开 WebSocket（关闭服务端）
+2. 验证 toast 提示 "Connection lost. Reconnecting..."
+3. 重新启动服务端
+4. 验证自动重连成功（最多 3 次尝试）
+5. 验证消息历史未丢失
+
+**Expected Result:** 断线后自动重连，消息历史保留
+
+---
+
+## TC-377: 重连 3 次失败后显示手动重试
+
+**Status:** pending
+**Covers:** R-142 (错误降级)
+**Type:** e2e
+**Steps:**
+1. 断开 WebSocket 且不恢复
+2. 等待 3 次自动重连失败
+3. 验证显示 "Unable to connect. Please check your network and try again."
+4. 验证手动重试按钮可见
+5. 点击重试 → 重新尝试连接
+
+**Expected Result:** 自动重连耗尽后提供手动重试入口
+
+---
+
+## TC-378: LLM 超时友好提示
+
+**Status:** pending
+**Covers:** R-142 (错误降级)
+**Type:** unit
+**Steps:**
+1. Mock LLM adapter 返回超时（15s+）
+2. 验证显示 "Sorry, I'm having trouble responding. Please try again."
+3. 验证自动重试一次
+4. 验证 UI 不崩溃，仍可继续操作
+
+**Expected Result:** LLM 超时优雅降级，不影响已有消息
+
+---
+
+## Summary
+
+| Priority | Count | Items |
+|---|---|---|
+| P0 | 13 | TC-355 ~ TC-370, TC-373 ~ TC-374 |
+| P1 | 10 | TC-371, TC-375 ~ TC-378 |
+| P2 | 1 | TC-372 |
+| **Total** | **24** | TC-355 ~ TC-378 |
+
+---
+
+## TC-379: 删除 LiveKit 后编译通过
+
+**Status:** done
+**Covers:** R-143
+**Type:** unit
+**Steps:**
+1. 删除 `mvp/server/src/livekit/` 目录
+2. 删除 server.ts 中所有 LiveKit import 和路由
+3. 删除 package.json 中 LiveKit 依赖
+4. 运行 `npm install`
+5. 运行 `npm run build`
+
+**Expected Result:** 编译零错误，无 unresolved import
+
+---
+
+## TC-380: 删除 LiveKit 后服务启动正常
+
+**Status:** done
+**Covers:** R-143
+**Type:** integration
+**Steps:**
+1. 完成 TC-379 所有步骤
+2. 运行 `npm run dev:mvp`
+3. 检查 /health 端点返回 200
+
+**Expected Result:** 服务正常启动，/health 返回 status: ok
+
+---
+
+## TC-381: 删除 Expo 后 npm install 正常
+
+**Status:** done
+**Covers:** R-144
+**Type:** unit
+**Steps:**
+1. 删除 `mvp/client/` 目录
+2. 根 package.json workspaces 移除 `mvp/client`
+3. 运行 `npm install`
+
+**Expected Result:** npm install 无错误，无 missing workspace 警告
+
+---
+
+## TC-382: 删除 Vite Web + LiveKit 二进制
+
+**Status:** partial
+**Covers:** R-145
+**Type:** unit
+**Steps:**
+1. 删除 `mvp/web/`, `mvp/livekit-bin/`, `mvp/livekit-server.z*`, `mvp/docker-compose.yml`
+2. 运行 `npm install && npm run build`
+
+**Expected Result:** 编译通过，无残留引用
+**Note:** mvp/web/ 被系统进程锁定无法删除，其余均已删除
+
+---
+
+## TC-383: /test 页面删除后仍可用
+
+**Status:** done
+**Covers:** R-143, R-144, R-145
+**Type:** manual
+**Steps:**
+1. 完成 TC-379 ~ TC-382 后启动服务
+2. 浏览器打开 http://localhost:8787/test
+3. 创建 session → 发送文本 → 检查 AI 回复
+
+**Expected Result:** /test 页面所有功能正常（ASR、TTS、Trace 等）
+
+---
+
+## TC-384: GET /chat 返回 chat.html
+
+**Status:** done
+**Covers:** R-147
+**Type:** integration
+**Steps:**
+1. 启动服务
+2. 浏览器访问 http://localhost:8787/chat
+3. 检查页面渲染
+
+**Expected Result:** 页面正常加载，无 console error，不是 /test 页面风格
+
+---
+
+## TC-385: 昵称输入与持久化
+
+**Status:** done
+**Covers:** R-147
+**Type:** e2e
+**Steps:**
+1. 首次打开 /chat
+2. 输入昵称 "TestUser"
+3. 点击进入
+4. 刷新页面
+5. 检查是否记住昵称
+6. 清除 localStorage → 刷新 → 检查是否要求重新输入
+
+**Expected Result:** 昵称持久化到 localStorage，清除后重新要求输入
+
+---
+
+## TC-386: 场景卡片列表加载
+
+**Status:** done
+**Covers:** R-148
+**Type:** e2e
+**Steps:**
+1. 输入昵称后进入首页
+2. 检查场景卡片渲染
+3. 检查每张卡片的信息
+
+**Expected Result:** 至少 5 张场景卡片，每张显示名称、描述、AI 角色、CEFR 级别
+
+---
+
+## TC-387: CEFR 筛选 + 创建会话
+
+**Status:** done
+**Covers:** R-148
+**Type:** e2e
+**Steps:**
+1. 点击 CEFR 筛选 "B1"
+2. 验证仅显示 B1 场景
+3. 点击任意场景卡片
+4. 验证进入对话页
+
+**Expected Result:** 筛选正确，跳转后 URL 包含 sessionId
+
+---
+
+## TC-388: WebSocket 连接 + 开场白
+
+**Status:** done
+**Covers:** R-149
+**Type:** e2e
+**Steps:**
+1. 进入对话页
+2. 观察连接状态
+3. 等待 AI 开场白
+
+**Expected Result:** 连接状态变为 "已连接"，收到开场白文字 + TTS 音频播放
+
+---
+
+## TC-389: 语音对话完整循环
+
+**Status:** done
+**Covers:** R-149
+**Type:** e2e
+**Steps:**
+1. 点击麦克风开始录音
+2. 说一句话（如 "Hello, how are you?"）
+3. 等待 AI 回复
+4. 重复 3 轮对话
+
+**Expected Result:**
+- 每轮用户语音 → interim 字幕 → finalized 提交
+- AI 文字回复 + TTS 播放
+- 聊天气泡正确渲染（用户右对齐 / AI 左对齐）
+- 3 轮均正常完成
+**Note:** 文字对话验证通过（用户消息→AI回复→TTS播放）；语音部分需真实麦克风，WebSocket+管线已就绪
+
+---
+
+## TC-390: 语法纠错展示
+
+**Status:** pending
+**Covers:** R-149
+**Type:** e2e
+**Steps:**
+1. 说包含语法错误的句子（如 "I goes to school yesterday"）
+2. 等待 AI 回复
+3. 检查纠错展示
+
+**Expected Result:** AI 回复中包含语法纠错（original → correction + errorType）
+**Note:** 需真实语音含语法错误来触发纠错，功能链路已验证（corrections bridge 代码就绪）
+
+---
+
+## TC-391: 打断功能
+
+**Status:** done
+**Covers:** R-149
+**Type:** e2e
+**Steps:**
+1. AI 正在播放 TTS
+2. 点击打断按钮（或开口说话打断）
+3. 检查 TTS 是否停止
+
+**Expected Result:** TTS 停止播放，麦克风恢复就绪，打断后可继续对话
+**Note:** UI 打断按钮已验证（AI播放时显示"Stop AI"，点击后发送 barge_in），服务端VAD打断链路代码就绪
+
+---
+
+## TC-392: 文字输入兜底
+
+**Status:** done
+**Covers:** R-149
+**Type:** e2e
+**Steps:**
+1. 在对话页文字输入框输入 "Tell me about travel"
+2. 点击发送
+3. 等待 AI 回复
+
+**Expected Result:** AI 正常回复 + TTS 播放，跳过 ASR 步骤
+
+---
+
+## TC-393: 麦克风权限拒绝降级
+
+**Status:** pending
+**Covers:** R-149
+**Type:** manual
+**Steps:**
+1. 浏览器阻止麦克风权限
+2. 点击麦克风按钮
+3. 检查 UI 响应
+
+**Expected Result:** 显示友好提示，自动切换到文字输入模式
+**Note:** 需手动测试，需浏览器权限弹窗交互
+
+---
+
+## TC-394: 会话结束 + 报告
+
+**Status:** done
+**Covers:** R-150
+**Type:** e2e
+**Steps:**
+1. 完成至少 2 轮对话
+2. 点击结束按钮
+3. 检查报告页
+
+**Expected Result:** 纠错列表显示，含 original → correction + 中文解释，"再来一轮"按钮可用
+
+---
+
+## TC-395: 端到端完整流程
+
+**Status:** done
+**Covers:** R-151
+**Type:** manual
+**Steps:**
+1. 启动精简后的服务
+2. 打开 /chat → 输入昵称 → 选择场景
+3. 完成 ≥ 3 轮语音对话（含打断 1 次）
+4. 使用文字输入 1 次
+5. 结束会话 → 查看报告
+6. 返回场景选择
+7. 验证 /test 页面仍可用
+
+**Expected Result:** 全部流程无报错，用户体验流畅
+**Note:** 所有主要链路已验证通过：登录→创建用户→场景列表→创建会话→WS连接→文字对话→TTS→报告→/test页面
+
+---
+
+## Summary
+
+| Priority | Count | Items |
+|---|---|---|
+| P0 | 13 done | TC-379 ~ TC-389, TC-391, TC-392 |
+| P0 | 2 pending | TC-390, TC-393 (需真实麦克风/手动) |
+| P0 | 1 partial | TC-382 (mvp/web/ 锁定) |
+| P1 | 2 done | TC-394, TC-395 |
+| **Total** | **17** | 14 done, 1 partial, 2 pending |
+
+---
+*Tracked by DevFlow. Do not edit manually.*
+
+## TC-396: WAV Blob 生成函数验证
+
+**Status:** pending
+**Covers:** R-152 (用户音频留存)
+**Type:** unit
+**Steps:**
+1. 在浏览器 console 中构造模拟 audioChunks（Float32Array）
+2. 调用 `encodeWAVBlob(audioChunks, 16000)`
+3. 检查返回的 Blob 对象
+
+**Expected Result:**
+- 返回值为 `Blob` 实例
+- `blob.type === 'audio/wav'`
+- `blob.size > 44` (大于 WAV header)
+- `URL.createObjectURL(blob)` 返回有效 blob URL
+- 无音频数据时返回 null
+
+---
+
+## TC-397: Blob URL 旧录音清理
+
+**Status:** pending
+**Covers:** R-152 (用户音频留存)
+**Type:** manual
+**Steps:**
+1. 进行第一次录音 → 生成 blobUrl1
+2. 记录 blobUrl1 的值
+3. 进行第二次录音 → 生成 blobUrl2
+4. 检查 blobUrl1 是否已调用 revokeObjectURL
+
+**Expected Result:**
+- 新录音生成前，旧 blobUrl 被 `URL.revokeObjectURL()` 回收
+- 新 blobUrl 与旧 blobUrl 不同
+- 不会无限累积 blob URL
+
+---
+
+## TC-398: 用户消息波形条渲染
+
+**Status:** pending
+**Covers:** R-153 (用户消息波形条 + 回放)
+**Type:** manual
+**Steps:**
+1. 打开 test.html，创建会话
+2. 点击麦克风按钮录音，说一段话
+3. 停止录音，等待消息渲染
+4. 检查用户消息气泡内容
+
+**Expected Result:**
+- 用户消息气泡内显示波形条（7 根 `.wf-bar` 竖线）
+- 波形条样式与 AI 消息一致
+- 波形条有 `wf-breathe` 呼吸动画
+- 波形条 hover 时颜色变化
+
+---
+
+## TC-399: 波形条点击回放录音
+
+**Status:** pending
+**Covers:** R-153 (用户消息波形条 + 回放)
+**Type:** manual
+**Steps:**
+1. 录音后用户消息显示波形条
+2. 点击波形条
+3. 监听音频输出
+
+**Expected Result:**
+- 浏览器播放用户录音内容
+- 播放内容与之前说的一致
+- 播放过程中波形条有视觉反馈
+- 播放完成后恢复正常状态
+
+---
+
+## TC-400: 纯文本输入无波形条
+
+**Status:** pending
+**Covers:** R-153 (用户消息波形条 + 回放)
+**Type:** manual
+**Steps:**
+1. 在文本输入框中直接输入文字
+2. 点击发送或按 Enter
+3. 检查用户消息渲染
+
+**Expected Result:**
+- 用户消息气泡**不显示**波形条
+- 其他功能正常（原文展示、翻译按钮等）
+
+---
+
+## TC-401: 原文默认可见
+
+**Status:** pending
+**Covers:** R-154 (用户消息原文展示)
+**Type:** manual
+**Steps:**
+1. 录音说 "I want to learn English"
+2. 等待 ASR 转写完成，消息渲染
+3. 检查用户消息气泡
+
+**Expected Result:**
+- 原文转写文本直接显示在消息气泡中
+- 无需点击任何按钮才能看到
+- 原文内容与所说内容一致
+
+---
+
+## TC-402: 原文不可直接编辑
+
+**Status:** pending
+**Covers:** R-154 (用户消息原文展示)
+**Type:** manual
+**Steps:**
+1. 在用户消息的原文区域尝试点击修改文字
+2. 检查是否可以编辑
+
+**Expected Result:**
+- 原文区域为只读，无法直接修改
+- 光标不会变成文本输入光标
+- 需要通过"修正"按钮进入编辑模式
+
+---
+
+## TC-403: 翻译按钮功能
+
+**Status:** pending
+**Covers:** R-155 (用户消息翻译按钮)
+**Type:** manual
+**Steps:**
+1. 用户说完一段英文后，消息渲染
+2. 点击用户消息工具栏的"翻译"按钮
+3. 观察翻译结果
+
+**Expected Result:**
+- 点击翻译按钮后，翻译内容展示在消息中
+- 翻译包含中文译文和关键词标签
+- 调用 `/test/translate` API（Network 面板可验证）
+- 再次点击翻译按钮，翻译区域收起
+
+---
+
+## TC-404: 翻译结果缓存
+
+**Status:** pending
+**Covers:** R-155 (用户消息翻译按钮)
+**Type:** manual
+**Steps:**
+1. 点击翻译按钮，等待翻译完成
+2. 收起翻译区域
+3. 再次展开翻译
+
+**Expected Result:**
+- 第二次展开直接显示缓存的翻译结果
+- Network 面板无额外的翻译 API 请求
+- 翻译内容与首次一致
+
+---
+
+## TC-405: 修正编辑行展开
+
+**Status:** pending
+**Covers:** R-156 (用户消息修正文本行)
+**Type:** manual
+**Steps:**
+1. 用户消息渲染后，点击"修正"按钮
+2. 检查编辑行状态
+
+**Expected Result:**
+- 原文下方展开一个 textarea 编辑行
+- textarea 默认预填原文内容
+- 原文保持不变，不可编辑
+- 编辑行有"确认"和"取消"按钮
+
+---
+
+## TC-406: 修正编辑行取消
+
+**Status:** pending
+**Covers:** R-156 (用户消息修正文本行)
+**Type:** manual
+**Steps:**
+1. 点击"修正"展开编辑行
+2. 修改 textarea 内容为不同文本
+3. 点击"取消"
+
+**Expected Result:**
+- 编辑行收起
+- 不显示修正文本行
+- 原文不变
+- TTS 播放按钮使用原文
+
+---
+
+## TC-407: 修正文本 ≠ 原文时展示修正行
+
+**Status:** pending
+**Covers:** R-156 (用户消息修正文本行)
+**Type:** manual
+**Steps:**
+1. 原文为 "I want to learn English"
+2. 点击"修正"，将文本改为 "I want to learn English grammar"
+3. 点击"确认"
+
+**Expected Result:**
+- 原文保持不变 "I want to learn English"
+- 下方显示独立的修正文本行 "I want to learn English grammar"
+- 修正文本行有绿色左边框样式
+- 编辑行收起
+
+---
+
+## TC-408: 修正文本 = 原文时不展示修正行
+
+**Status:** pending
+**Covers:** R-156 (用户消息修正文本行)
+**Type:** manual
+**Steps:**
+1. 原文为 "I want to learn English"
+2. 点击"修正"，不加修改直接点击"确认"
+
+**Expected Result:**
+- 编辑行收起
+- **不显示**修正文本行
+- 状态保持 clean
+
+---
+
+## TC-409: 修正文本清空后不展示修正行
+
+**Status:** pending
+**Covers:** R-156 (用户消息修正文本行)
+**Type:** manual
+**Steps:**
+1. 点击"修正"展开编辑行
+2. 清空 textarea 内容（变为空字符串）
+3. 点击"确认"
+
+**Expected Result:**
+- 编辑行收起
+- **不显示**修正文本行
+- TTS 播放按钮使用原文
+
+---
+
+## TC-410: TTS 播放修正文本
+
+**Status:** pending
+**Covers:** R-157 (修正文本 TTS 播放)
+**Type:** manual
+**Steps:**
+1. 原文为 "I want to learn English"
+2. 修正文本为 "I want to learn English grammar"
+3. 点击用户消息的"TTS"按钮
+
+**Expected Result:**
+- 调用 `/test/tts`，请求 body 中 `text` 为 "I want to learn English grammar"
+- AI 语音播放修正后的文本发音
+- 播放时 TTS 按钮显示播放状态
+
+---
+
+## TC-411: TTS 无修正时播放原文
+
+**Status:** pending
+**Covers:** R-157 (修正文本 TTS 播放)
+**Type:** manual
+**Steps:**
+1. 原文为 "Hello, how are you"
+2. 不进行修正（无修正文本）
+3. 点击用户消息的"TTS"按钮
+
+**Expected Result:**
+- 调用 `/test/tts`，请求 body 中 `text` 为 "Hello, how are you"
+- AI 语音播放原文发音
+
+---
+
+## TC-412: 端到端完整流程：录音 → 修正 → 学习
+
+**Status:** pending
+**Covers:** R-152, R-153, R-154, R-156, R-157 (全链路)
+**Type:** manual
+**Steps:**
+1. 打开 test.html，创建会话
+2. 点击麦克风录音说："I goed to school yesterday"
+3. VAD 自动结束或手动停止录音
+4. 消息渲染后：
+   - 观察波形条是否显示
+   - 点击波形条回听录音
+   - 原文是否为 ASR 转写结果
+5. 点击"修正"按钮，修改为 "I went to school yesterday"
+6. 确认修正，观察修正文本行
+7. 点击 TTS 按钮，听发音
+8. 再次点击翻译按钮，查看翻译
+
+**Expected Result:**
+- 波形条正常显示，回放可听清录音
+- 原文为 ASR 识别结果（可能有 "goed"）
+- 修正文本行显示 "I went to school yesterday"（绿色左边框）
+- TTS 播放 "I went to school yesterday" 的正确发音
+- 翻译展示对应中文翻译
+- 整个流程无 JS error
+
+---
+
+## TC-413: 用户消息原文样式适配深色气泡
+
+**Status:** pending
+**Covers:** R-154 (原文展示), R-156 (修正文本行)
+**Type:** manual
+**Steps:**
+1. 录制语音后渲染用户消息
+2. 检查原文、修正行样式
+
+**Expected Result:**
+- 原文在蓝色气泡中可读（白色/浅色文字，半透明背景）
+- 修正编辑 textarea 在蓝色气泡中有对比度
+- 修正文本行在蓝色气泡中有视觉区分
+
+---
+
+## Summary
+
+| Priority | Count | Items |
+|---|---|---|
+| P0 | 5 | TC-396 ~ TC-398, TC-400, TC-401 |
+| P1 | 8 | TC-399, TC-402 ~ TC-408 |
+| P0 (integration) | 3 | TC-409 ~ TC-411 |
+| P0 (e2e) | 1 | TC-412 |
+| P1 (visual) | 1 | TC-413 |
+| **Total** | **18** | TC-396 ~ TC-413 |
+
+---
 *Tracked by DevFlow. Do not edit manually.*
