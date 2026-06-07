@@ -1,5 +1,6 @@
 import dotenv from "dotenv";
 dotenv.config();
+dotenv.config({ path: ".env.local", override: true });
 
 import { Hono } from "hono";
 import { cors } from "hono/cors";
@@ -18,6 +19,8 @@ import { join, dirname } from "path";
 import { fileURLToPath } from "url";
 import { WebSocketServer, WebSocket } from "ws";
 import { handlePlacementStart, handlePlacementAnswer, handlePlacementResult } from "./placement/handler.js";
+import { getTopWeaknesses } from "./pipeline/kg-updater.js";
+import { selectOpeningLine } from "./session/session-init.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -195,9 +198,22 @@ app.post("/test/session", async (c) => {
     return c.json({ error: `Phase "${startPhase}" not found in scenario "${scenarioCode}"` }, 404);
   }
 
-  // Phase-specific role and opening line (fall back to scenario-level)
+  // Phase-specific role, but use topic-based random opening for variety
   const phaseRole = selectedPhase.role || scenario.aiRole;
-  const openingLine = selectedPhase.openingLine || `Hi! Let's start the ${selectedPhase.phase} phase. What would you like to talk about?`;
+
+  // Try topic-based random opening first, fall back to phase's hardcoded line
+  const scenarioRow = await db.select().from(scenarios).where(eq(scenarios.code, scenarioCode)).limit(1);
+  let openingLine = selectedPhase.openingLine || `Hi! Let's start the ${selectedPhase.phase} phase.`;
+  if (scenarioRow.length > 0) {
+    try {
+      openingLine = await selectOpeningLine(scenarioRow[0].id, {
+        cefrLevel: scenario.cefrLevel,
+        subScores: { vocabulary: 0, grammar: 0, pronunciation: 0, fluency: 0 },
+        knownVocabSample: [], grammarWeaknessList: [], totalSessions: 5, isNewUser: false,
+      });
+    } catch { /* fallback to phase openingLine */
+    }
+  }
 
   // Find the starting phase index
   const startPhaseIndex = startPhase
@@ -298,34 +314,60 @@ function buildAgendaSnapshot(scenario: ScenarioConfig, startPhase: ScenarioConfi
 // (dashscope-key endpoint removed — ASR auth is now handled server-side via /asr-relay)
 
 // Test endpoint: inject text directly into pipeline (bypass ASR)
-let testRunner = new GraphRunner({
-  sessionMeta: {
-    sessionId: 999,
-    userId: 1,
-    scenarioId: "daily-english",
-    scenarioName: "Daily Conversation",
-    aiRole: "Friendly conversation partner",
-    cefrLevel: "B1",
-    sessionPhase: "core",
-    startedAt: Date.now(),
-  },
-  agenda: {
-    currentPhase: "core",
-    phaseProgress: 0,
-    activeFocus: {
-      vocabulary: ["hobby", "routine", "schedule"],
-      grammarPoint: "present simple",
-      functionGoal: "Explore interests and daily life topics",
+
+// Scenario pool for test page — picked randomly on reset
+const TEST_SCENARIOS: Array<{
+  code: string; name: string; aiRole: string; cefrLevel: string;
+}> = [
+  { code: "daily-english", name: "Daily Conversation", aiRole: "Friendly conversation partner", cefrLevel: "B1" },
+  { code: "travel", name: "Travel English", aiRole: "Helpful local guide", cefrLevel: "A2" },
+  { code: "business", name: "Business English", aiRole: "Business colleague", cefrLevel: "B2" },
+  { code: "interview", name: "Job Interview", aiRole: "Interviewer", cefrLevel: "B2" },
+  { code: "ielts-part2", name: "IELTS Speaking", aiRole: "IELTS examiner", cefrLevel: "B2" },
+];
+
+async function createTestRunner() {
+  const sc = TEST_SCENARIOS[Math.floor(Math.random() * TEST_SCENARIOS.length)];
+
+  // Try to get a random topic opening line for variety
+  let openingLine = "";
+  try {
+    openingLine = await selectOpeningLine(
+      (await db.select().from(scenarios).where(eq(scenarios.code, sc.code)).limit(1))[0]?.id ?? 3,
+      { cefrLevel: sc.cefrLevel, subScores: { vocabulary: 0, grammar: 0, pronunciation: 0, fluency: 0 }, knownVocabSample: [], grammarWeaknessList: [], totalSessions: 5, isNewUser: false },
+    );
+  } catch { /* fallback */ }
+
+  const sessionId = 900 + Math.floor(Math.random() * 100);
+  console.log(`[test] New session: ${sc.name} (${sc.cefrLevel}) — "${openingLine.slice(0, 80)}..."`);
+
+  return new GraphRunner({
+    sessionMeta: {
+      sessionId,
+      userId: 1,
+      scenarioId: sc.code,
+      scenarioName: sc.name,
+      aiRole: sc.aiRole,
+      cefrLevel: sc.cefrLevel,
+      sessionPhase: "warmup",
+      startedAt: Date.now(),
     },
-    fatigueIndicator: 0,
-    decisions: { difficultyDelta: 0, shouldWrapup: false },
-    ledger: { coveredVocabulary: [], coveredGrammar: [] },
-  },
-});
+    agenda: {
+      currentPhase: "warmup",
+      phaseProgress: 0,
+      activeFocus: { vocabulary: [], grammarPoint: null },
+      fatigueIndicator: 0,
+      decisions: { difficultyDelta: 0, shouldWrapup: false },
+      ledger: { coveredVocabulary: [], coveredGrammar: [] },
+    },
+  });
+}
+
+let testRunner = await createTestRunner();
 initTraceWriter(testRunner);
 
 app.post("/test/text", async (c) => {
-  const { text, enrichedTranscript } = await c.req.json<{ text?: string; enrichedTranscript?: any }>();
+  const { text, enrichedTranscript, audioBase64 } = await c.req.json<{ text?: string; enrichedTranscript?: any; audioBase64?: string }>();
 
   if (!text?.trim() && !enrichedTranscript) {
     return c.json({ error: "Missing text or enrichedTranscript" }, 400);
@@ -333,9 +375,26 @@ app.post("/test/text", async (c) => {
 
   console.log(`\n[test] ━━━ Round ${testRunner.currentRound + 1} ━━━`);
   console.log(`[test] User: "${text || enrichedTranscript?.text}"`);
+  if (audioBase64) {
+    console.log(`[test] Audio: ${(audioBase64.length / 1024).toFixed(1)} KB base64 WAV`);
+  }
+
+  // Decode audio buffer for pronunciation evaluation
+  let audioBuffer: Buffer | undefined;
+  if (audioBase64) {
+    audioBuffer = Buffer.from(audioBase64, 'base64');
+  }
+
+  // Fetch KG weaknesses for this user to inject into teaching context
+  let kgWeaknesses: Array<{ nodeType: string; nodeKey: string; priority: number; halfLifeHours: number }> = [];
+  try {
+    kgWeaknesses = await getTopWeaknesses(1, 5); // userId=1 for test
+  } catch (err) {
+    // Non-critical — continue without KG context
+  }
 
   const startTime = Date.now();
-  const result = await testRunner.run(enrichedTranscript || text);
+  const result = await testRunner.run(enrichedTranscript || text, audioBuffer, kgWeaknesses);
   const duration = Date.now() - startTime;
 
   console.log(`[test] AI (${duration}ms): "${result.aiResponse}"`);
@@ -357,11 +416,18 @@ app.post("/test/text", async (c) => {
   });
 });
 
-// Reset test session
-app.post("/test/reset", (c) => {
-  testRunner.resetRounds();
-  console.log("[test] Session reset");
-  return c.json({ status: "ok", message: "Test session reset" });
+// Reset test session — randomizes scenario + topic for variety
+app.post("/test/reset", async (c) => {
+  testRunner.removeAllListeners("trace-complete");
+  testRunner = await createTestRunner();
+  initTraceWriter(testRunner);
+  console.log(`[test] Session reset — ${testRunner.sessionMeta.scenarioName}`);
+  return c.json({
+    status: "ok",
+    message: "Test session reset",
+    scenario: testRunner.sessionMeta.scenarioName,
+    phase: testRunner.sessionMeta.sessionPhase,
+  });
 });
 
 // ============================================================================

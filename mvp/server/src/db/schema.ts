@@ -258,6 +258,28 @@ export const traceNodes = pgTable("trace_nodes", {
 });
 
 // ============================================================================
+// Knowledge Graph (per-user skill node tracking)
+// ============================================================================
+
+export const knowledgeGraph = pgTable("knowledge_graph", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id")
+    .references(() => users.id, { onDelete: "cascade" })
+    .notNull(),
+  nodeType: text("node_type").notNull(),     // 'grammar' | 'vocabulary' | 'phoneme' | 'scene'
+  nodeKey: text("node_key").notNull(),       // e.g. 'past_tense', 'word_apple', 'phoneme_th'
+  errorCount: integer("error_count").default(0),
+  correctCount: integer("correct_count").default(0),
+  lastSeenAt: timestamp("last_seen_at"),
+  lastErrorAt: timestamp("last_error_at"),
+  halfLifeHours: integer("half_life_hours").default(24),
+  priority: numeric("priority").default("0"),
+  dependencies: jsonb("dependencies").default([]),  // node_key[] this node depends on
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// ============================================================================
 // Relations
 // ============================================================================
 
