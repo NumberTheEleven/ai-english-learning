@@ -1712,7 +1712,7 @@
 
 ## TC-355: SessionPool.create 创建并注册 SessionHandle
 
-**Status:** pending
+**Status:** done
 **Covers:** R-131 (Session Pool)
 **Type:** unit
 **Steps:**
@@ -1727,7 +1727,7 @@
 
 ## TC-356: SessionPool 并发创建多个 session
 
-**Status:** pending
+**Status:** done
 **Covers:** R-131 (Session Pool)
 **Type:** unit
 **Steps:**
@@ -1741,7 +1741,7 @@
 
 ## TC-357: SessionPool.delete 清理 session
 
-**Status:** pending
+**Status:** done
 **Covers:** R-131 (Session Pool)
 **Type:** unit
 **Steps:**
@@ -1755,7 +1755,7 @@
 
 ## TC-358: WebSocket 连接携带 sessionId 绑定已有 SessionHandle
 
-**Status:** pending
+**Status:** done
 **Covers:** R-132 (WS 多 Session 路由)
 **Type:** integration
 **Steps:**
@@ -1770,7 +1770,7 @@
 
 ## TC-359: 同一 sessionId 允许多个 WS 连接
 
-**Status:** pending
+**Status:** done
 **Covers:** R-132 (WS 多 Session 路由)
 **Type:** integration
 **Steps:**
@@ -1785,7 +1785,7 @@
 
 ## TC-360: WebSocket 连接关闭不移除 SessionHandle
 
-**Status:** pending
+**Status:** done
 **Covers:** R-132 (WS 多 Session 路由)
 **Type:** unit
 **Steps:**
@@ -1800,7 +1800,7 @@
 
 ## TC-361: 会话创建信息写入 DB
 
-**Status:** pending
+**Status:** done
 **Covers:** R-133 (Session 持久化)
 **Type:** integration
 **Steps:**
@@ -1814,7 +1814,7 @@
 
 ## TC-362: 对话轮次写入 conversation_turns
 
-**Status:** pending
+**Status:** done
 **Covers:** R-133 (Session 持久化)
 **Type:** integration
 **Steps:**
@@ -1828,7 +1828,7 @@
 
 ## TC-363: POST /users/anonymous 创建匿名用户
 
-**Status:** pending
+**Status:** done
 **Covers:** R-134 (用户身份)
 **Type:** integration
 **Steps:**
@@ -1843,7 +1843,7 @@
 
 ## TC-364: 相同 anonymous_id 重复请求幂等
 
-**Status:** pending
+**Status:** done
 **Covers:** R-134 (用户身份)
 **Type:** unit
 **Steps:**
@@ -1857,7 +1857,7 @@
 
 ## TC-365: Web 脚手架启动 + 空白页面渲染
 
-**Status:** pending
+**Status:** done
 **Covers:** R-135 (Web 客户端脚手架)
 **Type:** e2e
 **Steps:**
@@ -1872,7 +1872,7 @@
 
 ## TC-366: 场景选择页渲染场景卡片
 
-**Status:** pending
+**Status:** done
 **Covers:** R-136 (场景选择页)
 **Type:** e2e
 **Steps:**
@@ -1887,7 +1887,7 @@
 
 ## TC-367: CEFR 筛选 + 点击进入对话
 
-**Status:** pending
+**Status:** done
 **Covers:** R-136 (场景选择页)
 **Type:** e2e
 **Steps:**
@@ -1902,7 +1902,7 @@
 
 ## TC-368: 语音对话页 WebSocket 连接 + 开场白播放
 
-**Status:** pending
+**Status:** done
 **Covers:** R-137 (语音对话页)
 **Type:** e2e
 **Steps:**
@@ -1917,7 +1917,7 @@
 
 ## TC-369: 麦克风按钮 4 态切换 + 文本 fallback
 
-**Status:** pending
+**Status:** done
 **Covers:** R-137 (语音对话页)
 **Type:** e2e
 **Steps:**
@@ -1934,7 +1934,7 @@
 
 ## TC-370: 打断按钮中断 AI 播放
 
-**Status:** pending
+**Status:** done
 **Covers:** R-137 (语音对话页)
 **Type:** e2e
 **Steps:**
@@ -2687,3 +2687,275 @@
 
 ---
 *Tracked by DevFlow. Do not edit manually.*
+
+## TC-414: `/test/polish` 返回润色结果
+
+**Status:** pending
+**Covers:** R-158 (`/test/polish` API)
+**Type:** unit
+**Steps:**
+1. POST `/test/polish` body: `{ originalText: "I goed to school", chineseIntent: "我昨天去上学了" }`
+2. 检查响应 JSON
+
+**Expected Result:**
+- 返回 `{ polishedText: "I went to school" }` 或语义等价的润色结果
+- HTTP 200
+- originalText 中正确部分保留，仅替换错误词汇 (goed → went)
+
+---
+
+## TC-415: `/test/polish` 缺少参数返回 400
+
+**Status:** pending
+**Covers:** R-158 (`/test/polish` API)
+**Type:** unit
+**Steps:**
+1. POST `/test/polish` body: `{}`（空 body）
+2. 检查响应
+
+**Expected Result:**
+- HTTP 400
+- `{ error: "..." }` 错误信息
+
+---
+
+## TC-416: `/test/cn2en` 翻译中文为英文
+
+**Status:** pending
+**Covers:** R-160 (场景 B: "我想说…" 中译英)
+**Type:** unit
+**Steps:**
+1. POST `/test/cn2en` body: `{ chineseText: "我想学习英语" }`
+2. 检查响应 JSON
+
+**Expected Result:**
+- HTTP 200
+- `{ englishText: "I want to learn English" }` 或等价翻译
+
+---
+
+## TC-417: `/test/suggest` 返回回复建议
+
+**Status:** pending
+**Covers:** R-161 (场景 C: "回复建议")
+**Type:** integration
+**Steps:**
+1. POST `/test/suggest` body: `{ context: [{role:"assistant",text:"What do you do for work?"}] }`
+2. 检查响应 JSON
+
+**Expected Result:**
+- HTTP 200
+- `{ suggestions: ["...", "..."] }` 至少 2 条英文回复
+- 每条建议与上下文相关
+
+---
+
+## TC-418: 场景 A "其实我想说的是…" 按钮渲染
+
+**Status:** pending
+**Covers:** R-159 (场景 A: "其实我想说的是…")
+**Type:** manual
+**Steps:**
+1. 语音输入发送一条用户消息
+2. 查看用户消息气泡底部工具栏
+
+**Expected Result:**
+- 工具栏显示"其实我想说的是…"按钮
+- 按钮在"修正"按钮附近
+
+---
+
+## TC-419: 场景 A 中文输入并提交润色
+
+**Status:** pending
+**Covers:** R-159 (场景 A: "其实我想说的是…")
+**Type:** manual
+**Steps:**
+1. 用户消息气泡中点击"其实我想说的是…"
+2. 展开中文 textarea
+3. 输入中文 "我昨天去上学了"
+4. 点击提交
+5. 观察 loading 状态和结果
+
+**Expected Result:**
+- 中文输入区展开，原文下方
+- 提交中显示 loading
+- 润色完成新增 AI 润色文本行
+- AI 润色文本行包含润色后英文 + 🔊 按钮
+- 原文和修正文本不变
+
+---
+
+## TC-420: 场景 A 取消中文输入
+
+**Status:** pending
+**Covers:** R-159 (场景 A: "其实我想说的是…")
+**Type:** manual
+**Steps:**
+1. 点击"其实我想说的是…"展开中文输入
+2. 输入中文
+3. 点击取消
+
+**Expected Result:**
+- 中文输入区收起
+- 不新增润色文本行
+- msgStates 中 chineseIntent 为 null
+
+---
+
+## TC-421: 场景 B "我想说…" 按钮
+
+**Status:** pending
+**Covers:** R-160 (场景 B: "我想说…" 中译英)
+**Type:** manual
+**Steps:**
+1. 查看输入框附近按钮
+2. 点击"我想说…"
+3. 输入中文 "怎么用英语介绍我的工作"
+4. 提交
+
+**Expected Result:**
+- 输入框旁有"我想说…"按钮
+- 点击弹出中文输入（或 dialog/modal）
+- 提交后翻译结果展示在参考区
+- 翻译结果有 🔊 按钮
+- 不自动发送消息
+
+---
+
+## TC-422: 场景 B 翻译结果朗读
+
+**Status:** pending
+**Covers:** R-160 (场景 B: "我想说…"), R-162 (朗读按钮图标化)
+**Type:** manual
+**Steps:**
+1. 场景 B 翻译完成后，点击参考区结果的 🔊 按钮
+
+**Expected Result:**
+- 播放翻译结果的英文语音
+- 调用 `/test/tts` 接口
+
+---
+
+## TC-423: 场景 C "回复建议" 按钮
+
+**Status:** pending
+**Covers:** R-161 (场景 C: "回复建议")
+**Type:** manual
+**Steps:**
+1. AI 说完一句话后，点击输入框旁的"回复建议"
+2. 观察参考区
+
+**Expected Result:**
+- 输入框旁有"回复建议"按钮
+- 点击后发送对话上下文到 LLM
+- 参考区展示 2-3 条英文回复范例
+- 每条范例有 🔊 按钮
+
+---
+
+## TC-424: 场景 C 建议朗读
+
+**Status:** pending
+**Covers:** R-161 (场景 C: "回复建议"), R-162 (朗读按钮图标化)
+**Type:** manual
+**Steps:**
+1. 场景 C 建议展示后，点击其中一条建议的 🔊 按钮
+
+**Expected Result:**
+- 播放该建议的英文语音
+
+---
+
+## TC-425: AI 消息 TTS 按钮改为图标
+
+**Status:** pending
+**Covers:** R-162 (朗读按钮图标化)
+**Type:** manual
+**Steps:**
+1. 发送消息后，查看 AI 消息气泡工具栏
+2. 找到朗读按钮
+
+**Expected Result:**
+- AI 消息朗读按钮显示为 🔊 图标（不含文字）
+- hover 显示 tooltip "朗读"
+- 点击功能不变
+
+---
+
+## TC-426: 用户消息 ASR 原文朗读按钮图标化
+
+**Status:** pending
+**Covers:** R-162 (朗读按钮图标化)
+**Type:** manual
+**Steps:**
+1. 语音输入发送用户消息
+2. 查看 ASR 原文行旁的朗读按钮
+
+**Expected Result:**
+- 原朗读按钮改为 🔊 图标
+- 点击功能不变
+
+---
+
+## TC-427: 修正文本朗读按钮图标化
+
+**Status:** pending
+**Covers:** R-162 (朗读按钮图标化)
+**Type:** manual
+**Steps:**
+1. 修正文本后，查看修正文本行旁的朗读按钮
+
+**Expected Result:**
+- 修正文本行显示 🔊 图标按钮
+- 点击播放修正文本
+
+---
+
+## TC-428: 参考区结果不影响消息流
+
+**Status:** pending
+**Covers:** R-160, R-161 (场景 B/C)
+**Type:** manual
+**Steps:**
+1. 场景 B：获取翻译结果
+2. 场景 C：获取回复建议
+3. 手动在输入框输入任意文本并发送
+
+**Expected Result:**
+- 翻译/建议仅作参考，不自动发送
+- 用户必须手动输入才能发送消息
+- 参考区内容不影响对话历史
+
+---
+
+## TC-429: 端到端：语音 → 修正 → 润色 + 参考建议
+
+**Status:** pending
+**Covers:** R-158, R-159, R-160, R-161, R-162 (全链路)
+**Type:** e2e
+**Steps:**
+1. 录音说 "I goed to school yesterday"
+2. 消息渲染后："修正" → 改为 "I went to school yesterday" → 确认
+3. "其实我想说的是…" → 输入 "我昨天去上学了" → 确认润色
+4. 点击三个 🔊 按钮分别听发音
+5. 点击"我想说…" → 输入 "我也喜欢运动" → 查看翻译
+6. 点击"回复建议" → 查看建议 → 点 🔊 听建议发音
+
+**Expected Result:**
+- 三行文本并存（原文 / 修正 / 润色），各行独立 🔊
+- 场景 B 翻译在参考区，带 🔊
+- 场景 C 建议在参考区，每条带 🔊
+- 所有 🔊 按钮为纯图标
+- 全程无 JS error
+
+---
+
+## Summary
+
+| Priority | Count | Items |
+|---|---|---|
+| P0 | 10 | TC-414 ~ TC-424 |
+| P1 | 4 | TC-425 ~ TC-428 |
+| P0 (e2e) | 1 | TC-429 |
+| **Total** | **16** | TC-414 ~ TC-429 |

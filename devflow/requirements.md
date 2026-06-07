@@ -947,7 +947,7 @@ R-072 (环境变量与配置)
 ## R-081: Expo 项目脚手架 + 导航结构
 
 **Priority:** P0
-**Status:** pending
+**Status:** done
 **Description:** 在 mvp/client/ 创建 Expo 项目，配置 Expo Router 文件式路由、React Native Web、TypeScript，搭建 Tab 导航
 **Depends On:** none
 **Acceptance Criteria:**
@@ -962,7 +962,7 @@ R-072 (环境变量与配置)
 ## R-082: 简易登录页
 
 **Priority:** P0
-**Status:** pending
+**Status:** done
 **Description:** 输入昵称即可进入主界面，用户身份存储在 AsyncStorage，支持退出清除
 **Depends On:** R-081
 **Acceptance Criteria:**
@@ -976,7 +976,7 @@ R-072 (环境变量与配置)
 ## R-083: 首页 — 场景选择
 
 **Priority:** P0
-**Status:** pending
+**Status:** done
 **Description:** 从 /scenarios API 获取场景列表，展示为卡片式选择界面，含 CEFR 级别选择和用户信息
 **Depends On:** R-081, R-088
 **Acceptance Criteria:**
@@ -991,7 +991,7 @@ R-072 (环境变量与配置)
 ## R-084: 语音对话页 — WebSocket 连接管理
 
 **Priority:** P0
-**Status:** pending
+**Status:** done
 **Description:** 管理 WebSocket 连接生命周期（建立/心跳/断开重连），处理 connected/error 消息
 **Depends On:** R-081, R-088
 **Acceptance Criteria:**
@@ -1006,7 +1006,7 @@ R-072 (环境变量与配置)
 ## R-085: 语音对话页 — 音频采集
 
 **Priority:** P0
-**Status:** pending
+**Status:** done
 **Description:** 浏览器麦克风采集音频，重采样为 16kHz PCM，通过 WebSocket audio_chunk 发送给服务端
 **Depends On:** R-084
 **Acceptance Criteria:**
@@ -1020,7 +1020,7 @@ R-072 (环境变量与配置)
 ## R-086: 语音对话页 — TTS 音频接收与播放
 
 **Priority:** P0
-**Status:** pending
+**Status:** done
 **Description:** 接收服务端 tts_stream 消息（base64 PCM），解码为 AudioBuffer 并调度播放
 **Depends On:** R-084
 **Acceptance Criteria:**
@@ -1034,7 +1034,7 @@ R-072 (环境变量与配置)
 ## R-087: 语音对话页 — 聊天界面 + 打断按钮
 
 **Priority:** P0
-**Status:** pending
+**Status:** done
 **Description:** 聊天气泡展示对话历史，实时 interim 字幕显示，barge-in 打断按钮
 **Depends On:** R-085, R-086
 **Acceptance Criteria:**
@@ -1050,7 +1050,7 @@ R-072 (环境变量与配置)
 ## R-088: 后端 API 服务层封装
 
 **Priority:** P0
-**Status:** pending
+**Status:** done
 **Description:** 封装 HTTP 和 WebSocket 服务类，统一管理 API 基础 URL、错误处理、类型定义
 **Depends On:** R-081
 **Acceptance Criteria:**
@@ -1064,7 +1064,7 @@ R-072 (环境变量与配置)
 ## R-089: 会话报告页
 
 **Priority:** P1
-**Status:** pending
+**Status:** done
 **Description:** 会话结束后展示本轮对话的纠错汇总、语法分布、发音评分、改进建议
 **Depends On:** R-081
 **Acceptance Criteria:**
@@ -1080,7 +1080,7 @@ R-072 (环境变量与配置)
 ## R-090: 学习进度页
 
 **Priority:** P1
-**Status:** pending
+**Status:** done
 **Description:** 展示历史学习统计数据，包括对话次数、总时长、分数趋势、场景覆盖
 **Depends On:** R-081
 **Acceptance Criteria:**
@@ -1095,7 +1095,7 @@ R-072 (环境变量与配置)
 ## R-091: 设置页
 
 **Priority:** P1
-**Status:** pending
+**Status:** done
 **Description:** 用户信息编辑、音频偏好设置、CEFR 级别修改、关于信息
 **Depends On:** R-081
 **Acceptance Criteria:**
@@ -1110,7 +1110,7 @@ R-072 (环境变量与配置)
 ## R-092: 响应式布局 + 设计系统
 
 **Priority:** P1
-**Status:** pending
+**Status:** done
 **Description:** 设计 Token 系统（颜色/字体/间距），Web 端适配桌面和平板布局，触摸友好
 **Depends On:** R-081
 **Acceptance Criteria:**
@@ -1552,7 +1552,7 @@ R-109 (API: /trace/sessions)
 ## R-117: 端到端教学姿态验证
 
 **Priority:** P1
-**Status:** pending
+**Status:** done
 **Description:** 使用 trace 历史数据或手动测试，验证新 prompt 下不同 CEFR 等级的教学行为差异：低水平不纠语法+双语辅助、高水平减少干预频率
 **Depends On:** R-116
 **Acceptance Criteria:**
@@ -1814,7 +1814,7 @@ R-127 (延长 Chain Window 超时)
 ## R-131: Session Pool 多用户并发
 
 **Priority:** P0
-**Status:** pending
+**Status:** done
 **Description:** 将 `server.ts` 中全局单例 `testRunner` 替换为 `Map<sessionId, GraphRunner>` 的 Session Pool，支持多用户同时对话
 **Depends On:** none
 **Acceptance Criteria:**
@@ -1830,7 +1830,7 @@ R-127 (延长 Chain Window 超时)
 ## R-132: WebSocket 多 Session 路由
 
 **Priority:** P0
-**Status:** pending
+**Status:** done
 **Description:** ws-manager 支持按 sessionId 路由消息到对应的 SessionPool runner，每个 WebSocket 连接绑定独立 session
 **Depends On:** R-131
 **Acceptance Criteria:**
@@ -1846,7 +1846,7 @@ R-127 (延长 Chain Window 超时)
 ## R-133: Session 持久化
 
 **Priority:** P1
-**Status:** pending
+**Status:** done
 **Description:** 会话元信息和对话历史写入 DB，服务重启后 session 数据不丢失
 **Depends On:** R-131
 **Acceptance Criteria:**
@@ -1861,7 +1861,7 @@ R-127 (延长 Chain Window 超时)
 ## R-134: 用户身份最简方案
 
 **Priority:** P0
-**Status:** pending
+**Status:** done
 **Description:** 前端传昵称，服务端生成匿名 user ID 并写入 DB，无需注册/密码
 **Depends On:** none
 **Acceptance Criteria:**
@@ -1877,7 +1877,7 @@ R-127 (延长 Chain Window 超时)
 ## R-135: Web 客户端脚手架
 
 **Priority:** P0
-**Status:** pending
+**Status:** done
 **Description:** 在 `mvp/web/` 创建独立前端项目，配置 React + TypeScript + Vite，对接 MVP Server
 **Depends On:** none
 **Acceptance Criteria:**
@@ -1892,7 +1892,7 @@ R-127 (延长 Chain Window 超时)
 ## R-136: 场景选择页
 
 **Priority:** P0
-**Status:** pending
+**Status:** done
 **Description:** 从 `/scenarios` API 获取场景列表，渲染场景卡片并支持 CEFR 筛选，点击进入对话页
 **Depends On:** R-134, R-135
 **Acceptance Criteria:**
@@ -1908,7 +1908,7 @@ R-127 (延长 Chain Window 超时)
 ## R-137: 语音对话页
 
 **Priority:** P0
-**Status:** pending
+**Status:** done
 **Description:** WebSocket 音频采集/播放 + 聊天气泡 + 麦克风按钮状态机 + 打断交互，完成完整语音对话
 **Depends On:** R-132, R-134, R-135
 **Acceptance Criteria:**
@@ -1929,7 +1929,7 @@ R-127 (延长 Chain Window 超时)
 ## R-138: 会话结束报告
 
 **Priority:** P1
-**Status:** pending
+**Status:** done
 **Description:** 会话结束后展示本轮纠错汇总、发音评分和改进建议
 **Depends On:** R-137
 **Acceptance Criteria:**
@@ -1945,7 +1945,7 @@ R-127 (延长 Chain Window 超时)
 ## R-139: 测试工具入口分离
 
 **Priority:** P2
-**Status:** pending
+**Status:** done
 **Description:** /test 和 /trace 保留为开发者调试入口，生产用户界面不暴露
 **Depends On:** R-135
 **Acceptance Criteria:**
@@ -1958,7 +1958,7 @@ R-127 (延长 Chain Window 超时)
 ## R-140: ASR Chain-Window 合并
 
 **Priority:** P1
-**Status:** pending
+**Status:** done
 **Description:** 实现 chain-window 合并方案（现有 R-127~R-130），减少中途停顿导致的截断
 **Depends On:** R-132
 **Acceptance Criteria:**
@@ -1973,7 +1973,7 @@ R-127 (延长 Chain Window 超时)
 ## R-141: AI 响应感知优化
 
 **Priority:** P1
-**Status:** pending
+**Status:** done
 **Description:** loading 状态文案和 typing indicator，改善用户等待体验
 **Depends On:** R-137
 **Acceptance Criteria:**
@@ -1987,7 +1987,7 @@ R-127 (延长 Chain Window 超时)
 ## R-142: 错误降级体验
 
 **Priority:** P1
-**Status:** pending
+**Status:** done
 **Description:** 网络断开、AI 超时等错误场景的优雅降级处理
 **Depends On:** R-137
 **Acceptance Criteria:**
@@ -2036,7 +2036,7 @@ R-142 (错误降级)     — depends: R-137
 ## R-143: 删除 LiveKit 集成代码
 
 **Priority:** P0
-**Status:** pending
+**Status:** done
 **Description:** 删除 `mvp/server/src/livekit/` 目录，移除 server.ts 中所有 LiveKit import 和路由，清理 package.json 中 LiveKit 依赖
 **Depends On:** none
 **Acceptance Criteria:**
@@ -2052,7 +2052,7 @@ R-142 (错误降级)     — depends: R-137
 ## R-144: 删除 Expo 客户端
 
 **Priority:** P0
-**Status:** pending
+**Status:** done
 **Description:** 删除 `mvp/client/` 整个目录，清理根 package.json workspaces 引用
 **Depends On:** none
 **Acceptance Criteria:**
@@ -2065,7 +2065,7 @@ R-142 (错误降级)     — depends: R-137
 ## R-145: 删除 Vite Web 客户端 + LiveKit 二进制
 
 **Priority:** P0
-**Status:** pending
+**Status:** done
 **Description:** 删除 `mvp/web/` 目录、`mvp/livekit-bin/`、`mvp/livekit-server.z*`、`mvp/docker-compose.yml`
 **Depends On:** none
 **Acceptance Criteria:**
@@ -2081,7 +2081,7 @@ R-142 (错误降级)     — depends: R-137
 ## R-146: 服务端清理 — 未使用代码路径
 
 **Priority:** P1
-**Status:** pending
+**Status:** done
 **Description:** 审查 server.ts 和 pipeline 代码，移除未使用的适配器、配置项，简化 server.ts 路由
 **Depends On:** R-143
 **Acceptance Criteria:**
@@ -2095,7 +2095,7 @@ R-142 (错误降级)     — depends: R-137
 ## R-147: 新建 Web 客户端 — 基础框架
 
 **Priority:** P0
-**Status:** pending
+**Status:** done
 **Description:** 创建 `mvp/server/chat.html`，作为用户向 AI 口语陪练页面，由 Hono 在 GET /chat 提供服务。对标 /test 页面核心功能，去掉所有调试面板
 **Depends On:** R-143
 **Acceptance Criteria:**
@@ -2110,7 +2110,7 @@ R-142 (错误降级)     — depends: R-137
 ## R-148: Web 客户端 — 场景选择 + 会话创建
 
 **Priority:** P0
-**Status:** pending
+**Status:** done
 **Description:** 场景卡片列表 + CEFR 筛选 + 创建会话
 **Depends On:** R-147
 **Acceptance Criteria:**
@@ -2124,7 +2124,7 @@ R-142 (错误降级)     — depends: R-137
 ## R-149: Web 客户端 — 语音对话页
 
 **Priority:** P0
-**Status:** pending
+**Status:** done
 **Description:** WebSocket 语音对话完整循环（ASR → AI → TTS），对标 /test 页面核心功能
 **Depends On:** R-147
 **Acceptance Criteria:**
@@ -2146,7 +2146,7 @@ R-142 (错误降级)     — depends: R-137
 ## R-150: Web 客户端 — 会话结束报告
 
 **Priority:** P1
-**Status:** pending
+**Status:** done
 **Description:** 会话结束后展示纠错汇总和改进建议
 **Depends On:** R-149
 **Acceptance Criteria:**
@@ -2159,7 +2159,7 @@ R-142 (错误降级)     — depends: R-137
 ## R-151: 端到端验证
 
 **Priority:** P0
-**Status:** pending
+**Status:** done
 **Description:** 完整走通语音对话流程，验证所有组件正常工作
 **Depends On:** R-143, R-144, R-145, R-146, R-147, R-148, R-149, R-150
 **Acceptance Criteria:**
@@ -2304,6 +2304,102 @@ R-152 (音频留存) ─→ R-153 (波形条 + 回放)
 R-154 (原文展示) ─→ R-156 (修正文本行) ─→ R-157 (TTS 播放修正文本)
 
 R-155 (翻译按钮) — 独立
+```
+
+## R-158: `/test/polish` API 接口
+
+**Priority:** P0
+**Status:** done
+**Description:** 新增后端 `/test/polish` 端点，接收 `{ originalText, chineseIntent }`，LLM 以原文为基础参考中文意图润色，只替换局部词汇，保持语序结构不变
+**Depends On:** none
+**Acceptance Criteria:**
+- [x] POST `/test/polish` 接收 originalText + chineseIntent 参数
+- [x] LLM prompt 约束：保持原文语序结构，仅替换局部单词/短语
+- [x] 返回 `{ polishedText }` JSON
+- [x] 错误时返回 `{ error: "..." }`
+
+---
+
+## R-159: 场景 A："其实我想说的是…" 润色
+
+**Priority:** P0
+**Status:** done
+**Description:** 用户消息气泡工具栏增加"其实我想说的是…"按钮，点击展开中文输入区，提交后调用 `/test/polish`，结果作为新英文行展示
+**Depends On:** R-158
+**Acceptance Criteria:**
+- [x] 工具栏显示"其实我想说的是…"按钮
+- [x] 点击展开中文 textarea，含提交和取消
+- [x] 提交中显示 loading 状态
+- [x] 润色结果作为新增文本行展示，配独立 🔊 按钮
+- [x] 三行并存：ASR 原文 / 修正文本 / AI 润色文本
+
+---
+
+## R-160: 场景 B："我想说…" 中译英
+
+**Priority:** P0
+**Status:** done
+**Description:** 输入框附近"我想说…"按钮，用户输入中文 → LLM 翻译为地道英文（无原文参照），结果展示在输入框上方参考区
+**Depends On:** none
+**Acceptance Criteria:**
+- [x] 输入框旁显示"我想说…"按钮
+- [x] 点击弹出中文输入区
+- [x] 翻译结果展示在输入框上方参考区
+- [x] 翻译结果有 🔊 朗读按钮
+- [x] 结果仅参考，不自动发送
+
+---
+
+## R-161: 场景 C："回复建议"
+
+**Priority:** P0
+**Status:** done
+**Description:** 输入框附近"回复建议"按钮，LLM 基于对话上下文生成英文回复范例，展示在输入框上方参考区
+**Depends On:** none
+**Acceptance Criteria:**
+- [x] 输入框旁显示"回复建议"按钮
+- [x] 点击基于对话上下文生成回复范例
+- [x] 范例展示在输入框上方参考区
+- [x] 范例有 🔊 朗读按钮
+- [x] 结果仅参考，不自动发送
+
+---
+
+## R-162: 朗读按钮图标化
+
+**Priority:** P1
+**Status:** done
+**Description:** 所有英文文本行的"朗读"/"TTS"文字按钮统一改为 🔊 纯图标按钮
+**Depends On:** none
+**Acceptance Criteria:**
+- [x] AI 消息 TTS 按钮改为 🔊 图标
+- [x] ASR 原文朗读按钮改为 🔊 图标
+- [x] 修正文本朗读按钮改为 🔊 图标
+- [x] AI 润色文本朗读按钮为 🔊 图标
+- [x] 场景 B 翻译结果朗读按钮为 🔊 图标
+- [x] 场景 C 回复建议朗读按钮为 🔊 图标
+- [x] 图标 hover tooltip 显示"朗读"
+
+---
+
+## Summary
+
+| Priority | Count | Items |
+|---|---|---|
+| P0 | 4 | R-158 ~ R-161 |
+| P1 | 1 | R-162 |
+| **Total** | **5** | R-158 ~ R-162 |
+
+## Dependency Graph
+
+```
+R-158 (/test/polish API) ─→ R-159 (场景 A: "其实我想说的是…")
+
+R-160 (场景 B: "我想说…") — 独立
+
+R-161 (场景 C: "回复建议") — 独立
+
+R-162 (朗读按钮图标化) — 独立
 ```
 
 ---
