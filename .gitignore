@@ -37,8 +37,8 @@ playwright-report/
 test-results/
 
 # BDD Benchmark
-demo/benchmarks/traces/
-demo/benchmarks/reports/
+benchmarks/traces/
+benchmarks/reports/
 
 # Playwright MCP
 .playwright-mcp/

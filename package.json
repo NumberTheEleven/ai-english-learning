@@ -3,14 +3,11 @@
   "version": "1.0.0",
   "private": true,
   "workspaces": [
-    "demo",
     "mvp/server",
     "mvp/shared"
   ],
   "scripts": {
-    "dev:demo": "npm run dev -w demo",
     "dev:mvp": "npm run dev -w mvp/server",
-    "test:mvp": "npm run test -w mvp/server",
-    "test:demo": "npm run test -w demo"
+    "test:mvp": "npm run test -w mvp/server"
   }
 }
